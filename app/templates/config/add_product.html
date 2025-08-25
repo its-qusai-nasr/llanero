@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+
+{% block title %}Add Product - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-plus-circle"></i> Add New Product</h1>
+            <div>
+                <a href="{{ url_for('config.manage_products') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Products
+                </a>
+                <a href="{{ url_for('config.manage_categories') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-tags"></i> Manage Categories
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-box-seam"></i> Product Information</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" data-validate>
+                    <div class="row">
+                        <!-- Product Name -->
+                        <div class="col-md-8 mb-3">
+                            <label for="name" class="form-label">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   required placeholder="Enter product name">
+                            <div class="form-text">Clear, descriptive name for the product</div>
+                        </div>
+                        
+                        <!-- Category -->
+                        <div class="col-md-4 mb-3">
+                            <label for="category_id" class="form-label">Category</label>
+                            <select class="form-select" id="category_id" name="category_id">
+                                <option value="">Select category</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">
+                                <a href="{{ url_for('config.manage_categories') }}" class="text-decoration-none">
+                                    <i class="bi bi-plus"></i> Add new category
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Selling Price -->
+                        <div class="col-md-6 mb-3">
+                            <label for="price" class="form-label">Selling Price <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">{{ CURRENCY_SYMBOL }}</span>
+                                <input type="number" step="0.01" class="form-control" id="price" name="price" 
+                                       required placeholder="0.00" min="0">
+                            </div>
+                            <div class="form-text">Price customers will pay</div>
+                        </div>
+                        
+                        <!-- Cost Price -->
+                        <div class="col-md-6 mb-3">
+                            <label for="cost_price" class="form-label">Cost Price</label>
+                            <div class="input-group">
+                                <span class="input-group-text">{{ CURRENCY_SYMBOL }}</span>
+                                <input type="number" step="0.01" class="form-control" id="cost_price" name="cost_price" 
+                                       placeholder="0.00" min="0">
+                            </div>
+                            <div class="form-text">
+                                Your cost (for profit calculations) 
+                                <span id="margin-display" class="text-muted"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Current Stock -->
+                        <div class="col-md-6 mb-3">
+                            <label for="current_stock" class="form-label">Initial Stock</label>
+                            <input type="number" class="form-control" id="current_stock" name="current_stock" 
+                                   value="0" min="0" placeholder="0">
+                            <div class="form-text">Current quantity available</div>
+                        </div>
+                        
+                        <!-- Minimum Stock Alert -->
+                        <div class="col-md-6 mb-3">
+                            <label for="min_stock_alert" class="form-label">Low Stock Alert</label>
+                            <input type="number" class="form-control" id="min_stock_alert" name="min_stock_alert" 
+                                   value="5" min="0" placeholder="5">
+                            <div class="form-text">Alert when stock reaches this level</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Expiry Date -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="expiry_date" class="form-label">Expiry Date (Optional)</label>
+                            <input type="date" class="form-control" id="expiry_date" name="expiry_date">
+                            <div class="form-text">For perishable items</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="expiry_alert_days" class="form-label">Expiry Alert (Days)</label>
+                            <input type="number" class="form-control" id="expiry_alert_days" name="expiry_alert_days" 
+                                   value="7" min="1" max="365">
+                            <div class="form-text">Alert this many days before expiry</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" 
+                                  placeholder="Additional product details, ingredients, etc."></textarea>
+                        <div class="form-text">Optional detailed description</div>
+                    </div>
+                    
+                    <!-- Product Status -->
+                    <div class="mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" checked>
+                            <label class="form-check-label" for="is_active">
+                                <strong>Active Product</strong>
+                            </label>
+                            <div class="form-text">Uncheck to create as inactive (not available for sale)</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('config.manage_products') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <div>
+                            <button type="submit" name="save_and_add" class="btn btn-outline-success me-2">
+                                <i class="bi bi-plus-circle"></i> Save & Add Another
+                            </button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Save Product
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Preview Card -->
+<div class="row mt-4 justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h6><i class="bi bi-eye"></i> Product Preview</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card h-100" id="product-preview">
+                            <div class="card-body text-center">
+                                <i class="bi bi-box display-4 text-muted"></i>
+                                <h6 class="mt-2" id="preview-name">Product Name</h6>
+                                <p class="text-muted" id="preview-category">Category</p>
+                                <h4 class="text-primary" id="preview-price">$0.00</h4>
+                                <small class="text-muted" id="preview-stock">Stock: 0</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Product Details:</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Profit Margin:</strong> <span id="preview-margin">-</span></li>
+                            <li><strong>Stock Status:</strong> <span id="preview-stock-status">In Stock</span></li>
+                            <li><strong>Expiry Status:</strong> <span id="preview-expiry">No expiry date</span></li>
+                            <li><strong>Availability:</strong> <span id="preview-status">Active</span></li>
+                        </ul>
+                        
+                        <div class="mt-3">
+                            <h6>Quick Actions Preview:</h6>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button class="btn btn-outline-primary" disabled>
+                                    <i class="bi bi-cart-plus"></i> Add to Sale
+                                </button>
+                                <button class="btn btn-outline-secondary" disabled>
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Tips -->
+<div class="row mt-4 justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h6><i class="bi bi-lightbulb"></i> Product Management Tips</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Pricing Best Practices:</h6>
+                        <ul class="small">
+                            <li>Include your cost price for accurate profit tracking</li>
+                            <li>Aim for 50%+ profit margins on snacks/beverages</li>
+                            <li>Round prices to common amounts ($1.50, $2.00)</li>
+                            <li>Consider competitor pricing in your area</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Inventory Management:</h6>
+                        <ul class="small">
+                            <li>Set realistic low stock alerts (usually 5-10 items)</li>
+                            <li>Use expiry dates for perishable items</li>
+                            <li>Keep descriptions short but informative</li>
+                            <li>Organize products with categories</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Real-time preview updates
+function updatePreview() {
+    const name = document.getElementById('name').value || 'Product Name';
+    const category = document.querySelector('#category_id option:checked').textContent || 'Uncategorized';
+    const price = parseFloat(document.getElementById('price').value) || 0;
+    const costPrice = parseFloat(document.getElementById('cost_price').value) || 0;
+    const stock = parseInt(document.getElementById('current_stock').value) || 0;
+    const minStock = parseInt(document.getElementById('min_stock_alert').value) || 5;
+    const isActive = document.getElementById('is_active').checked;
+    const expiryDate = document.getElementById('expiry_date').value;
+    
+    // Update preview elements
+    document.getElementById('preview-name').textContent = name;
+    document.getElementById('preview-category').textContent = category === 'Select category' ? 'Uncategorized' : category;
+    document.getElementById('preview-price').textContent = '$' + price.toFixed(2);
+    document.getElementById('preview-stock').textContent = 'Stock: ' + stock;
+    
+    // Calculate and display margin
+    let margin = '';
+    if (price > 0 && costPrice > 0) {
+        const marginPercent = ((price - costPrice) / price * 100);
+        margin = marginPercent.toFixed(1) + '%';
+        
+        // Update margin display in form
+        document.getElementById('margin-display').textContent = `(${margin} margin)`;
+        document.getElementById('margin-display').className = `text-${marginPercent > 50 ? 'success' : marginPercent > 20 ? 'warning' : 'danger'}`;
+    } else {
+        document.getElementById('margin-display').textContent = '';
+    }
+    
+    document.getElementById('preview-margin').textContent = margin || '-';
+    
+    // Stock status
+    const stockStatus = stock <= minStock ? 'Low Stock' : 'In Stock';
+    document.getElementById('preview-stock-status').textContent = stockStatus;
+    document.getElementById('preview-stock-status').className = stock <= minStock ? 'text-warning' : 'text-success';
+    
+    // Expiry status
+    let expiryStatus = 'No expiry date';
+    if (expiryDate) {
+        const today = new Date();
+        const expiry = new Date(expiryDate);
+        const daysUntilExpiry = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+        
+        if (daysUntilExpiry < 0) {
+            expiryStatus = 'Expired';
+        } else if (daysUntilExpiry <= 7) {
+            expiryStatus = `Expires in ${daysUntilExpiry} days`;
+        } else {
+            expiryStatus = `Expires ${expiry.toLocaleDateString()}`;
+        }
+    }
+    document.getElementById('preview-expiry').textContent = expiryStatus;
+    
+    // Availability status
+    document.getElementById('preview-status').textContent = isActive ? 'Active' : 'Inactive';
+    document.getElementById('preview-status').className = isActive ? 'text-success' : 'text-muted';
+    
+    // Update preview card styling
+    const card = document.getElementById('product-preview');
+    card.className = `card h-100 ${!isActive ? 'border-muted' : stock <= minStock ? 'border-warning' : 'border-success'}`;
+}
+
+// Event listeners for real-time preview
+document.getElementById('name').addEventListener('input', updatePreview);
+document.getElementById('category_id').addEventListener('change', updatePreview);
+document.getElementById('price').addEventListener('input', updatePreview);
+document.getElementById('cost_price').addEventListener('input', updatePreview);
+document.getElementById('current_stock').addEventListener('input', updatePreview);
+document.getElementById('min_stock_alert').addEventListener('input', updatePreview);
+document.getElementById('is_active').addEventListener('change', updatePreview);
+document.getElementById('expiry_date').addEventListener('change', updatePreview);
+
+// Auto-calculate margin
+document.getElementById('price').addEventListener('input', function() {
+    updateMarginDisplay();
+});
+
+document.getElementById('cost_price').addEventListener('input', function() {
+    updateMarginDisplay();
+});
+
+function updateMarginDisplay() {
+    const price = parseFloat(document.getElementById('price').value) || 0;
+    const costPrice = parseFloat(document.getElementById('cost_price').value) || 0;
+    const marginDisplay = document.getElementById('margin-display');
+    
+    if (price > 0 && costPrice > 0) {
+        const margin = ((price - costPrice) / price * 100);
+        marginDisplay.textContent = `(${margin.toFixed(1)}% margin)`;
+        marginDisplay.className = `text-${margin > 50 ? 'success' : margin > 20 ? 'warning' : 'danger'}`;
+    } else {
+        marginDisplay.textContent = '';
+    }
+}
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const name = document.getElementById('name').value.trim();
+    const price = parseFloat(document.getElementById('price').value);
+    
+    if (!name) {
+        e.preventDefault();
+        alert('Product name is required');
+        document.getElementById('name').focus();
+        return;
+    }
+    
+    if (price <= 0) {
+        e.preventDefault();
+        alert('Price must be greater than 0');
+        document.getElementById('price').focus();
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]:not([name="save_and_add"])');
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+    submitBtn.disabled = true;
+});
+
+// Set today as minimum date for expiry
+document.getElementById('expiry_date').min = new Date().toISOString().split('T')[0];
+
+// Initialize preview
+document.addEventListener('DOMContentLoaded', function() {
+    updatePreview();
+});
+</script>
+{% endblock %}

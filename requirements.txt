@@ -1,0 +1,33 @@
+# Llanero Library Management App Dependencies
+# Core Flask framework
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-WTF==1.2.1
+WTForms==3.1.1
+
+# Environment and configuration
+python-dotenv==1.0.0
+
+# Database (sqlite3 is built into Python)
+
+# Date and time utilities
+python-dateutil==2.8.2
+
+# For data validation and formatting
+email-validator==2.1.0
+
+# For generating reports and exports
+pandas==2.1.4
+openpyxl==3.1.2
+
+# For better forms and validation
+Flask-Migrate==4.0.5
+
+# Development and debugging
+Flask-DebugToolbar==0.14.1
+
+# Web server for production
+gunicorn==21.2.0
+
+# Security utilities
+Werkzeug==3.0.1

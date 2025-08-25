@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ error_code }} - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.error-container {
+    text-align: center;
+    padding: 4rem 2rem;
+    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.error-code {
+    font-size: 8rem;
+    font-weight: bold;
+    color: var(--primary-color);
+    line-height: 1;
+    margin-bottom: 1rem;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+}
+
+.error-message {
+    font-size: 1.5rem;
+    color: #6B7280;
+    margin-bottom: 2rem;
+    max-width: 600px;
+}
+
+.error-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.error-illustration {
+    max-width: 400px;
+    margin: 2rem 0;
+    opacity: 0.8;
+}
+
+.suggestion-card {
+    background: var(--light-bg);
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    max-width: 500px;
+}
+
+.breadcrumb-nav {
+    background: transparent;
+    padding: 0;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+    .error-code {
+        font-size: 4rem;
+    }
+    
+    .error-message {
+        font-size: 1.2rem;
+    }
+    
+    .error-actions {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .error-actions .btn {
+        width: 200px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Breadcrumb Navigation -->
+    <nav aria-label="breadcrumb" class="breadcrumb-nav">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('main.dashboard') }}">
+                    <i class="bi bi-house"></i> Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item active">Error {{ error_code }}</li>
+        </ol>
+    </nav>
+
+    <div class="error-container">
+        <!-- Error Code Display -->
+        <div class="error-code">{{ error_code }}</div>
+        
+        <!-- Error Message -->
+        <div class="error-message">
+            {% if error_code == 404 %}
+                <i class="bi bi-search text-muted display-4 d-block mb-3"></i>
+                <strong>Page Not Found</strong>
+                <br>{{ message or "The page you're looking for doesn't exist or has been moved." }}
+            {% elif error_code == 403 %}
+                <i class="bi bi-shield-x text-danger display-4 d-block mb-3"></i>
+                <strong>Access Denied</strong>
+                <br>{{ message or "You don't have permission to access this resource." }}
+            {% elif error_code == 500 %}
+                <i class="bi bi-exclamation-triangle text-warning display-4 d-block mb-3"></i>
+                <strong>Internal Server Error</strong>
+                <br>{{ message or "Something went wrong on our end. We're working to fix it!" }}
+            {% elif error_code == 429 %}
+                <i class="bi bi-clock text-info display-4 d-block mb-3"></i>
+                <strong>Too Many Requests</strong>
+                <br>{{ message or "Please slow down and try again in a moment." }}
+            {% else %}
+                <i class="bi bi-exclamation-circle text-muted display-4 d-block mb-3"></i>
+                <strong>Oops! Something went wrong</strong>
+                <br>{{ message or "An unexpected error occurred." }}
+            {% endif %}
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="error-actions">
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-house"></i> Go to Dashboard
+            </a>
+            
+            <button onclick="goBack()" class="btn btn-outline-secondary btn-lg">
+                <i class="bi bi-arrow-left"></i> Go Back
+            </button>
+            
+            {% if error_code == 404 %}
+            <a href="{{ url_for('customers.customer_list') }}" class="btn btn-outline-info btn-lg">
+                <i class="bi bi-people"></i> View Customers
+            </a>
+            {% endif %}
+            
+            <button onclick="refreshPage()" class="btn btn-outline-success btn-lg">
+                <i class="bi bi-arrow-clockwise"></i> Try Again
+            </button>
+        </div>
+
+        <!-- Helpful Suggestions -->
+        <div class="suggestion-card">
+            <h5><i class="bi bi-lightbulb text-warning"></i> What can you do?</h5>
+            <ul class="list-unstyled text-start mt-3">
+                {% if error_code == 404 %}
+                    <li><i class="bi bi-check-circle text-success"></i> Check the URL for typos</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Use the navigation menu to find what you need</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Search for customers or products</li>
+                {% elif error_code == 403 %}
+                    <li><i class="bi bi-check-circle text-success"></i> Contact an administrator for access</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Make sure you're logged in</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Try a different action</li>
+                {% elif error_code == 500 %}
+                    <li><i class="bi bi-check-circle text-success"></i> Wait a moment and try again</li>
+                    <li><i class="bi bi-check-circle text-success"></i> If the problem persists, contact support</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Check your internet connection</li>
+                {% else %}
+                    <li><i class="bi bi-check-circle text-success"></i> Refresh the page</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Go back to the dashboard</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Try a different browser if issues continue</li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="row mt-4 w-100" style="max-width: 800px;">
+            <div class="col-md-3 col-6 mb-3">
+                <a href="{{ url_for('customers.customer_list') }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-people d-block mb-1"></i>
+                    <small>Customers</small>
+                </a>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-success w-100">
+                    <i class="bi bi-clock-history d-block mb-1"></i>
+                    <small>Sessions</small>
+                </a>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <a href="{{ url_for('orders.pos') }}" class="btn btn-outline-info w-100">
+                    <i class="bi bi-cart d-block mb-1"></i>
+                    <small>Point of Sale</small>
+                </a>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <a href="{{ url_for('reports.dashboard') }}" class="btn btn-outline-warning w-100">
+                    <i class="bi bi-graph-up d-block mb-1"></i>
+                    <small>Reports</small>
+                </a>
+            </div>
+        </div>
+
+        <!-- Error Details (for development) -->
+        {% if config.DEBUG and error_details %}
+        <details class="mt-4">
+            <summary class="btn btn-link text-muted">
+                <small><i class="bi bi-info-circle"></i> Technical Details (Debug Mode)</small>
+            </summary>
+            <div class="text-start mt-2">
+                <pre class="bg-light p-3 rounded small">{{ error_details }}</pre>
+            </div>
+        </details>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function goBack() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        window.location.href = "{{ url_for('main.dashboard') }}";
+    }
+}
+
+function refreshPage() {
+    window.location.reload();
+}
+
+// Auto-refresh for 5xx errors after 30 seconds
+{% if error_code >= 500 %}
+setTimeout(function() {
+    if (confirm('Would you like to try refreshing the page? The issue might be resolved.')) {
+        window.location.reload();
+    }
+}, 30000);
+{% endif %}
+
+// Track error for analytics (if needed)
+if (typeof gtag !== 'undefined') {
+    gtag('event', 'exception', {
+        'description': 'Error {{ error_code }}: {{ message | truncate(100) }}',
+        'fatal': {% if error_code >= 500 %}true{% else %}false{% endif %}
+    });
+}
+</script>
+{% endblock %}

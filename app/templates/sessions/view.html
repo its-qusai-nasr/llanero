@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}Session Details - {{ session.customer.full_name }} - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-clock"></i> Session Details</h1>
+            <div>
+                {% if session.status == 'active' %}
+                    <a href="{{ url_for('sessions.checkout', id=session.id) }}" class="btn btn-danger">
+                        <i class="bi bi-box-arrow-right"></i> Check Out
+                    </a>
+                    <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-info">
+                        <i class="bi bi-cart-plus"></i> Add Order
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-clock"></i> Active Sessions
+                </a>
+                <a href="{{ url_for('customers.view_customer', id=session.customer.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-person"></i> Customer Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Session Information -->
+    <div class="col-md-8">
+        <!-- Session Status Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6><i class="bi bi-info-circle"></i> Session Information</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>
+                            {{ session.customer.full_name }}
+                            <span class="badge bg-{{ 'success' if session.status == 'active' else 'primary' }} ms-2">
+                                {{ session.status.title() }}
+                            </span>
+                        </h5>
+                        <p class="text-muted mb-3">{{ session.customer.mobile_number }}</p>
+                        
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <strong>Check-in:</strong><br>
+                                <span class="text-muted">{{ session.check_in_time | datetime }}</span>
+                            </div>
+                            
+                            {% if session.check_out_time %}
+                            <div class="col-sm-6">
+                                <strong>Check-out:</strong><br>
+                                <span class="text-muted">{{ session.check_out_time | datetime }}</span>
+                            </div>
+                            {% else %}
+                            <div class="col-sm-6">
+                                <strong>Status:</strong><br>
+                                <span class="badge bg-success">Currently Active</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <!-- Time Display -->
+                        <div class="text-center">
+                            <div class="display-4 text-primary mb-2" id="duration-display">
+                                {% if session.total_hours %}
+                                    {{ session.total_hours }}h
+                                {% else %}
+                                    {{ session.duration_hours }}h
+                                {% endif %}
+                            </div>
+                            <h6 class="text-muted">Total Duration</h6>
+                            
+                            {% if session.status == 'active' %}
+                                <div class="mt-3">
+                                    <div class="spinner-grow text-success" role="status" style="width: 0.8rem; height: 0.8rem;">
+                                        <span class="visually-hidden">Active...</span>
+                                    </div>
+                                    <small class="text-success ms-2">Session in progress</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Billing Information -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-currency-dollar"></i> Billing Details</h6>
+                {% if session.status == 'active' %}
+                    <span class="badge bg-info">Live Calculation</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <!-- Time Charges -->
+                        <div class="card border-{{ 'success' if session.subscription_active else 'warning' }}">
+                            <div class="card-body text-center">
+                                {% if session.subscription_active %}
+                                    <i class="bi bi-star text-success display-4"></i>
+                                    <h6 class="mt-2">Subscription Active</h6>
+                                    <h4 class="text-success">Free Time</h4>
+                                    <small class="text-muted">{{ session.customer.subscription_type.title() }} subscriber</small>
+                                {% else %}
+                                    <i class="bi bi-clock text-warning display-4"></i>
+                                    <h6 class="mt-2">Hourly Rate</h6>
+                                    <h4 class="text-warning" id="time-charges">
+                                        {% if session.time_charge %}
+                                            {{ session.time_charge | currency }}
+                                        {% else %}
+                                            {{ current_charges | currency }}
+                                        {% endif %}
+                                    </h4>
+                                    <small class="text-muted">{{ session.hourly_rate | currency }}/hour</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <!-- Order Charges -->
+                        <div class="card border-info">
+                            <div class="card-body text-center">
+                                <i class="bi bi-bag text-info display-4"></i>
+                                <h6 class="mt-2">Orders Total</h6>
+                                <h4 class="text-info">{{ total_orders_amount | currency }}</h4>
+                                <small class="text-muted">{{ session_orders | length }} orders</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Total -->
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h5 class="mb-0">
+                                    Total Amount: 
+                                    <span id="total-amount">
+                                        {% set time_amount = session.time_charge if session.time_charge else current_charges %}
+                                        {% set total = (time_amount if not session.subscription_active else 0) + total_orders_amount %}
+                                        {{ total | currency }}
+                                    </span>
+                                </h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session Orders -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-bag"></i> Orders During Session</h6>
+                {% if session.status == 'active' %}
+                    <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-plus"></i> Add Order
+                    </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if session_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Items</th>
+                                    <th>Amount</th>
+                                    <th>Payment</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in session_orders %}
+                                <tr>
+                                    <td>{{ order.created_at.strftime('%I:%M %p') }}</td>
+                                    <td>{{ order.items_count }} items</td>
+                                    <td>{{ order.total_amount | currency }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if order.payment_status == 'paid' else 'warning' }}">
+                                            {{ order.payment_status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('orders.view_order', id=order.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-bag text-muted display-4"></i>
+                        <p class="text-muted mt-2">No orders during this session</p>
+                        {% if session.status == 'active' %}
+                            <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-primary">
+                                <i class="bi bi-cart-plus"></i> Add First Order
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Customer Info Sidebar -->
+    <div class="col-md-4">
+        <!-- Customer Quick Info -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6><i class="bi bi-person"></i> Customer Info</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <i class="bi bi-person-circle display-3 text-primary"></i>
+                    <h5 class="mt-2">{{ session.customer.full_name }}</h5>
+                    <p class="text-muted">{{ session.customer.mobile_number }}</p>
+                </div>
+                
+                <div class="row text-center">
+                    <div class="col-6">
+                        <strong>Total Spent</strong><br>
+                        <span class="text-primary">{{ session.customer.total_spent | currency }}</span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Total Hours</strong><br>
+                        <span class="text-info">{{ session.customer.total_hours }}h</span>
+                    </div>
+                </div>
+                
+                <div class="mt-3 d-grid">
+                    <a href="{{ url_for('customers.view_customer', id=session.customer.id) }}" 
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-eye"></i> View Full Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Session Actions -->
+        {% if session.status == 'active' %}
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6><i class="bi bi-lightning"></i> Quick Actions</h6>
+            </div>
+            <div class="card-body d-grid gap-2">
+                <a href="{{ url_for('sessions.add_time', id=session.id) }}" class="btn btn-outline-info">
+                    <i class="bi bi-plus-circle"></i> Add Time
+                </a>
+                <button class="btn btn-outline-warning" onclick="pauseSession()">
+                    <i class="bi bi-pause"></i> Pause Session
+                </button>
+                <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-outline-success">
+                    <i class="bi bi-cart-plus"></i> Add Order
+                </a>
+                <hr>
+                <a href="{{ url_for('sessions.checkout', id=session.id) }}" class="btn btn-danger">
+                    <i class="bi bi-box-arrow-right"></i> Check Out Customer
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Session Notes -->
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-sticky"></i> Session Notes</h6>
+            </div>
+            <div class="card-body">
+                {% if session.notes %}
+                    <p class="mb-0">{{ session.notes }}</p>
+                {% else %}
+                    <p class="text-muted mb-0">No notes for this session</p>
+                {% endif %}
+                
+                {% if session.status == 'active' %}
+                <div class="mt-3">
+                    <button class="btn btn-sm btn-outline-primary w-100" onclick="editNotes()">
+                        <i class="bi bi-pencil"></i> Edit Notes
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Time Modal -->
+<div class="modal fade" id="addTimeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add Time to Session</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('sessions.add_time', id=session.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="hours" class="form-label">Additional Hours</label>
+                        <input type="number" step="0.25" min="0.25" max="12" class="form-control" 
+                               id="hours" name="hours" placeholder="1.5" required>
+                        <div class="form-text">Enter the number of hours to add (e.g., 1.5 for 1 hour 30 minutes)</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="2" 
+                                  placeholder="Reason for adding time..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Time</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh for active sessions
+{% if session.status == 'active' %}
+setInterval(function() {
+    if (!document.hidden) {
+        updateSessionDisplay();
+    }
+}, 30000); // Update every 30 seconds
+
+function updateSessionDisplay() {
+    const checkinTime = new Date('{{ session.check_in_time.isoformat() }}');
+    const now = new Date();
+    const diffMs = now - checkinTime;
+    const hours = diffMs / (1000 * 60 * 60);
+    
+    // Update duration
+    const durationDisplay = document.getElementById('duration-display');
+    if (durationDisplay) {
+        durationDisplay.textContent = hours.toFixed(1) + 'h';
+    }
+    
+    {% if not session.subscription_active %}
+    // Update time charges
+    const timeCharges = document.getElementById('time-charges');
+    if (timeCharges) {
+        const charges = hours * {{ session.hourly_rate or 0 }};
+        timeCharges.textContent = '$' + charges.toFixed(2);
+    }
+    
+    // Update total
+    const totalAmount = document.getElementById('total-amount');
+    if (totalAmount) {
+        const charges = hours * {{ session.hourly_rate or 0 }};
+        const total = charges + {{ total_orders_amount }};
+        totalAmount.textContent = '$' + total.toFixed(2);
+    }
+    {% endif %}
+}
+{% endif %}
+
+function pauseSession() {
+    if (confirm('Are you sure you want to pause this session? This will stop the timer temporarily.')) {
+        // Implementation for pausing session
+        console.log('Pause session functionality');
+    }
+}
+
+function editNotes() {
+    const currentNotes = '{{ session.notes or "" }}';
+    const newNotes = prompt('Edit session notes:', currentNotes);
+    
+    if (newNotes !== null && newNotes !== currentNotes) {
+        // In a real implementation, this would make an API call
+        console.log('Update notes to:', newNotes);
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    {% if session.status == 'active' %}
+        updateSessionDisplay();
+    {% endif %}
+});
+</script>
+{% endblock %}

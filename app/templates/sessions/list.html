@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block title %}All Sessions - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-list"></i> All Sessions</h1>
+            <div>
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-success">
+                    <i class="bi bi-clock"></i> Active Sessions
+                </a>
+                <a href="{{ url_for('sessions.checkin') }}" class="btn btn-primary">
+                    <i class="bi bi-box-arrow-in-right"></i> New Check-in
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">All Sessions</option>
+                            <option value="active" {{ 'selected' if status_filter == 'active' }}>Active</option>
+                            <option value="completed" {{ 'selected' if status_filter == 'completed' }}>Completed</option>
+                            <option value="cancelled" {{ 'selected' if status_filter == 'cancelled' }}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="customer_search" class="form-label">Customer</label>
+                        <input type="text" class="form-control" id="customer_search" name="customer" 
+                               value="{{ request.args.get('customer', '') }}" placeholder="Customer name...">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="start_date" class="form-label">From Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" 
+                               value="{{ request.args.get('start_date', '') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="end_date" class="form-label">To Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" 
+                               value="{{ request.args.get('end_date', '') }}">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-outline-primary me-2 w-100">
+                            <i class="bi bi-search"></i> Filter
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sessions Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-table"></i> Sessions ({{ sessions.total }} total)</h6>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="exportSessions()">
+                        <i class="bi bi-download"></i> Export
+                    </button>
+                    <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-clockwise"></i> Clear Filters
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if sessions.items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="select-all" onchange="toggleAllSessions()">
+                                    </th>
+                                    <th>Customer</th>
+                                    <th>Check-in</th>
+                                    <th>Check-out</th>
+                                    <th>Duration</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for session in sessions.items %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="session-checkbox" value="{{ session.id }}">
+                                    </td>
+                                    <td>
+                                        <strong>{{ session.customer.full_name }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ session.customer.mobile_number }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="d-block">{{ session.check_in_time.strftime('%I:%M %p') }}</span>
+                                        <small class="text-muted">{{ session.check_in_time.strftime('%m/%d/%Y') }}</small>
+                                    </td>
+                                    <td>
+                                        {% if session.check_out_time %}
+                                            <span class="d-block">{{ session.check_out_time.strftime('%I:%M %p') }}</span>
+                                            <small class="text-muted">{{ session.check_out_time.strftime('%m/%d/%Y') }}</small>
+                                        {% else %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if session.total_hours %}
+                                            <span class="badge bg-info">{{ session.total_hours }}h</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">{{ session.duration_hours }}h</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if session.subscription_active %}
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-star"></i> Subscriber
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning">
+                                                <i class="bi bi-clock"></i> Hourly
+                                            </span>
+                                            <br>
+                                            <small class="text-muted">{{ session.hourly_rate | currency }}/h</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if session.subscription_active %}
+                                            <span class="text-success">Free</span>
+                                        {% else %}
+                                            {% if session.time_charge %}
+                                                {{ session.time_charge | currency }}
+                                            {% else %}
+                                                {{ session.calculate_charges() | currency }}
+                                            {% endif %}
+                                        {% endif %}
+                                        
+                                        <!-- Orders total -->
+                                        {% set orders_total = session.orders.with_entities(db.func.sum(Order.total_amount)).scalar() or 0 %}
+                                        {% if orders_total > 0 %}
+                                            <br><small class="text-info">+{{ orders_total | currency }} orders</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if session.status == 'active' else 'primary' if session.status == 'completed' else 'secondary' }}">
+                                            {{ session.status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{{ url_for('sessions.view_session', id=session.id) }}" 
+                                               class="btn btn-outline-primary" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            {% if session.status == 'active' %}
+                                                <a href="{{ url_for('orders.create_order', session_id=session.id) }}" 
+                                                   class="btn btn-outline-info" title="Add Order">
+                                                    <i class="bi bi-cart-plus"></i>
+                                                </a>
+                                                <a href="{{ url_for('sessions.checkout', id=session.id) }}" 
+                                                   class="btn btn-outline-danger" title="Check Out">
+                                                    <i class="bi bi-box-arrow-right"></i>
+                                                </a>
+                                            {% else %}
+                                                <button class="btn btn-outline-secondary" disabled title="Session Completed">
+                                                    <i class="bi bi-check-circle"></i>
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-clock text-muted display-1"></i>
+                        <h5 class="text-muted mt-3">No sessions found</h5>
+                        <p class="text-muted">
+                            {% if request.args %}
+                                Try adjusting your search criteria
+                            {% else %}
+                                No sessions have been recorded yet
+                            {% endif %}
+                        </p>
+                        <a href="{{ url_for('sessions.checkin') }}" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right"></i> Start First Session
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if sessions.pages > 1 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <nav aria-label="Sessions pagination">
+            <ul class="pagination justify-content-center">
+                {% if sessions.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('sessions.list_sessions', page=sessions.prev_num, **request.args) }}">
+                            Previous
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for page_num in sessions.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != sessions.page %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('sessions.list_sessions', page=page_num, **request.args) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if sessions.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('sessions.list_sessions', page=sessions.next_num, **request.args) }}">
+                            Next
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+</div>
+{% endif %}
+
+<!-- Summary Stats -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-list-ul text-primary display-6"></i>
+                <h6 class="mt-2">Total Sessions</h6>
+                <h4 class="text-primary">{{ sessions.total }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-clock text-success display-6"></i>
+                <h6 class="mt-2">Active Now</h6>
+                <h4 class="text-success">
+                    {{ sessions.items | selectattr('status', 'equalto', 'active') | list | length }}
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-clock-history text-info display-6"></i>
+                <h6 class="mt-2">Total Hours</h6>
+                <h4 class="text-info">
+                    {% set total_hours = 0 %}
+                    {% for session in sessions.items %}
+                        {% set total_hours = total_hours + (session.total_hours or session.duration_hours) %}
+                    {% endfor %}
+                    {{ total_hours | round(1) }}h
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-warning display-6"></i>
+                <h6 class="mt-2">Revenue</h6>
+                <h4 class="text-warning">
+                    {% set total_revenue = 0 %}
+                    {% for session in sessions.items %}
+                        {% if not session.subscription_active %}
+                            {% set total_revenue = total_revenue + (session.time_charge or session.calculate_charges()) %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ total_revenue | currency }}
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedSessions = new Set();
+
+function toggleAllSessions() {
+    const selectAll = document.getElementById('select-all');
+    const checkboxes = document.querySelectorAll('.session-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+        if (selectAll.checked) {
+            selectedSessions.add(checkbox.value);
+        } else {
+            selectedSessions.delete(checkbox.value);
+        }
+    });
+    
+    updateBulkActions();
+}
+
+function updateBulkActions() {
+    // Update UI based on selected sessions
+    console.log('Selected sessions:', selectedSessions.size);
+}
+
+function exportSessions() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'csv');
+    
+    // Create download link
+    const link = document.createElement('a');
+    link.href = `${window.location.pathname}?${params.toString()}`;
+    link.download = 'sessions_export.csv';
+    link.click();
+}
+
+// Individual checkbox handling
+document.querySelectorAll('.session-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        if (this.checked) {
+            selectedSessions.add(this.value);
+        } else {
+            selectedSessions.delete(this.value);
+        }
+        updateBulkActions();
+    });
+});
+
+// Auto-submit form on date change
+document.getElementById('start_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('end_date').value) {
+        this.form.submit();
+    }
+});
+
+document.getElementById('end_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('start_date').value) {
+        this.form.submit();
+    }
+});
+</script>
+{% endblock %}

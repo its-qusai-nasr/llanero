@@ -1,0 +1,617 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.metric-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 20, 60, 0.15);
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 20px 0;
+}
+
+.trend-up {
+    color: #059669;
+}
+
+.trend-down {
+    color: #DC2626;
+}
+
+.trend-neutral {
+    color: #6B7280;
+}
+
+.quick-stat {
+    padding: 1rem;
+    border-radius: 8px;
+    background: var(--light-bg);
+    border-left: 4px solid var(--primary-color);
+}
+
+@media (max-width: 768px) {
+    .chart-container {
+        height: 250px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-bar-chart"></i> Analytics Dashboard</h1>
+            <div>
+                <div class="btn-group" role="group">
+                    <input type="radio" class="btn-check" name="period" id="period-today" value="today" checked>
+                    <label class="btn btn-outline-primary" for="period-today">Today</label>
+                    
+                    <input type="radio" class="btn-check" name="period" id="period-week" value="week">
+                    <label class="btn btn-outline-primary" for="period-week">This Week</label>
+                    
+                    <input type="radio" class="btn-check" name="period" id="period-month" value="month">
+                    <label class="btn btn-outline-primary" for="period-month">This Month</label>
+                </div>
+                <a href="{{ url_for('reports.revenue_report') }}" class="btn btn-success ms-2">
+                    <i class="bi bi-graph-up"></i> Detailed Reports
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics Overview -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card metric-card border-primary" onclick="drillDown('revenue')">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-primary display-4"></i>
+                <h3 class="text-primary mt-2" id="total-revenue">{{ today_revenue | currency }}</h3>
+                <h6 class="text-muted">Revenue</h6>
+                <small class="trend-up">
+                    <i class="bi bi-arrow-up"></i> {{ revenue_change }}% vs yesterday
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metric-card border-success" onclick="drillDown('customers')">
+            <div class="card-body text-center">
+                <i class="bi bi-people text-success display-4"></i>
+                <h3 class="text-success mt-2" id="active-customers">{{ today_customers }}</h3>
+                <h6 class="text-muted">Active Customers</h6>
+                <small class="trend-up">
+                    <i class="bi bi-arrow-up"></i> {{ customer_change }}% vs yesterday
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metric-card border-warning" onclick="drillDown('sessions')">
+            <div class="card-body text-center">
+                <i class="bi bi-clock text-warning display-4"></i>
+                <h3 class="text-warning mt-2" id="total-hours">{{ today_hours }}h</h3>
+                <h6 class="text-muted">Total Hours</h6>
+                <small class="trend-neutral">
+                    <i class="bi bi-dash"></i> {{ hours_change }}% vs yesterday
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metric-card border-info" onclick="drillDown('orders')">
+            <div class="card-body text-center">
+                <i class="bi bi-bag text-info display-4"></i>
+                <h3 class="text-info mt-2" id="total-orders">{{ today_orders }}</h3>
+                <h6 class="text-muted">Orders</h6>
+                <small class="trend-up">
+                    <i class="bi bi-arrow-up"></i> {{ orders_change }}% vs yesterday
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Revenue Chart -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-graph-up"></i> Revenue Trend</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="changeChartPeriod('7d')">7 Days</button>
+                    <button class="btn btn-outline-secondary" onclick="changeChartPeriod('30d')">30 Days</button>
+                    <button class="btn btn-outline-secondary" onclick="changeChartPeriod('90d')">3 Months</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-speedometer2"></i> Quick Stats</h6>
+            </div>
+            <div class="card-body">
+                <div class="quick-stat mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Avg Session Duration</span>
+                        <strong>{{ avg_session_duration }}h</strong>
+                    </div>
+                </div>
+                
+                <div class="quick-stat mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Avg Order Value</span>
+                        <strong>{{ avg_order_value | currency }}</strong>
+                    </div>
+                </div>
+                
+                <div class="quick-stat mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Customer Return Rate</span>
+                        <strong>{{ return_rate }}%</strong>
+                    </div>
+                </div>
+                
+                <div class="quick-stat mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Active Subscribers</span>
+                        <strong>{{ active_subscribers }}</strong>
+                    </div>
+                </div>
+                
+                <div class="quick-stat">
+                    <div class="d-flex justify-content-between">
+                        <span>Profit Margin</span>
+                        <strong class="text-success">{{ profit_margin }}%</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Charts -->
+<div class="row mb-4">
+    <!-- Peak Hours Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-clock-history"></i> Peak Hours Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="peakHoursChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i> 
+                        Peak time: {{ peak_hour_start }}:00 - {{ peak_hour_end }}:00 
+                        ({{ peak_hour_customers }} avg customers)
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Products Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-trophy"></i> Top Selling Products</h6>
+                <a href="{{ url_for('reports.product_analysis') }}" class="btn btn-sm btn-outline-primary">
+                    View All
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Analytics Tables -->
+<div class="row">
+    <!-- Top Customers -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-star"></i> Top Customers (This Month)</h6>
+                <a href="{{ url_for('reports.customer_analysis') }}" class="btn btn-sm btn-outline-primary">
+                    View All
+                </a>
+            </div>
+            <div class="card-body p-0">
+                {% if top_customers %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Hours</th>
+                                    <th>Spent</th>
+                                    <th>Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for customer in top_customers[:8] %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ customer.full_name }}</strong>
+                                        <br><small class="text-muted">{{ customer.mobile_number }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ customer.monthly_hours }}h</span>
+                                    </td>
+                                    <td>
+                                        <strong class="text-primary">{{ customer.monthly_spent | currency }}</strong>
+                                    </td>
+                                    <td>
+                                        {% if customer.has_active_subscription %}
+                                            <span class="badge bg-success">Subscriber</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Hourly</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-people text-muted display-4"></i>
+                        <p class="text-muted mt-2">No customer data available</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-activity"></i> Recent Activity</h6>
+                <button class="btn btn-sm btn-outline-secondary" onclick="refreshActivity()">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="timeline" id="recent-activity">
+                    {% for activity in recent_activities %}
+                    <div class="timeline-item mb-3">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0">
+                                {% if activity.type == 'checkin' %}
+                                    <i class="bi bi-box-arrow-in-right text-success"></i>
+                                {% elif activity.type == 'checkout' %}
+                                    <i class="bi bi-box-arrow-right text-primary"></i>
+                                {% elif activity.type == 'order' %}
+                                    <i class="bi bi-cart-plus text-info"></i>
+                                {% elif activity.type == 'subscription' %}
+                                    <i class="bi bi-star text-warning"></i>
+                                {% else %}
+                                    <i class="bi bi-circle text-muted"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-bold">{{ activity.description }}</span>
+                                    <small class="text-muted">{{ activity.time_ago }}</small>
+                                </div>
+                                <small class="text-muted">{{ activity.customer_name }}</small>
+                                {% if activity.amount %}
+                                    <div class="text-success">{{ activity.amount | currency }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Updates -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-broadcast"></i> Live Updates</h6>
+                <span class="badge bg-light text-dark" id="live-status">Connected</span>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h5 class="text-primary" id="live-revenue">{{ live_revenue | currency }}</h5>
+                        <small class="text-muted">Today's Revenue</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h5 class="text-success" id="live-sessions">{{ live_sessions }}</h5>
+                        <small class="text-muted">Active Sessions</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h5 class="text-info" id="live-orders">{{ live_orders }}</h5>
+                        <small class="text-muted">Today's Orders</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h5 class="text-warning" id="live-alerts">{{ live_alerts }}</h5>
+                        <small class="text-muted">Active Alerts</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Chart configurations with red theme
+const chartColors = {
+    primary: '#DC143C',
+    secondary: '#B91C1C',
+    success: '#059669',
+    info: '#0284C7',
+    warning: '#D97706',
+    light: '#FFFEF7'
+};
+
+// Revenue Chart
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+const revenueChart = new Chart(revenueCtx, {
+    type: 'line',
+    data: {
+        labels: {{ revenue_chart_labels | tojson }},
+        datasets: [{
+            label: 'Revenue',
+            data: {{ revenue_chart_data | tojson }},
+            borderColor: chartColors.primary,
+            backgroundColor: chartColors.primary + '20',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toFixed(2);
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Peak Hours Chart
+const peakHoursCtx = document.getElementById('peakHoursChart').getContext('2d');
+const peakHoursChart = new Chart(peakHoursCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ peak_hours_labels | tojson }},
+        datasets: [{
+            label: 'Customers',
+            data: {{ peak_hours_data | tojson }},
+            backgroundColor: function(context) {
+                const index = context.dataIndex;
+                const value = context.parsed.y;
+                const max = Math.max(...context.dataset.data);
+                return value === max ? chartColors.primary : chartColors.info;
+            },
+            borderColor: chartColors.primary,
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+
+// Top Products Chart
+const topProductsCtx = document.getElementById('topProductsChart').getContext('2d');
+const topProductsChart = new Chart(topProductsCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ top_products_labels | tojson }},
+        datasets: [{
+            data: {{ top_products_data | tojson }},
+            backgroundColor: [
+                chartColors.primary,
+                chartColors.secondary,
+                chartColors.success,
+                chartColors.info,
+                chartColors.warning
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Period change handlers
+document.querySelectorAll('input[name="period"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        updateDashboard(this.value);
+    });
+});
+
+function updateDashboard(period) {
+    // Show loading state
+    showLoadingState();
+    
+    fetch(`/reports/dashboard-data?period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            // Update metrics
+            document.getElementById('total-revenue').textContent = '$' + data.revenue.toFixed(2);
+            document.getElementById('active-customers').textContent = data.customers;
+            document.getElementById('total-hours').textContent = data.hours + 'h';
+            document.getElementById('total-orders').textContent = data.orders;
+            
+            // Update charts
+            updateCharts(data);
+            
+            hideLoadingState();
+        })
+        .catch(error => {
+            console.error('Error updating dashboard:', error);
+            hideLoadingState();
+        });
+}
+
+function updateCharts(data) {
+    // Update revenue chart
+    revenueChart.data.labels = data.revenue_chart_labels;
+    revenueChart.data.datasets[0].data = data.revenue_chart_data;
+    revenueChart.update();
+    
+    // Update other charts as needed
+    // peakHoursChart.update();
+    // topProductsChart.update();
+}
+
+function changeChartPeriod(period) {
+    // Update chart based on period selection
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Fetch new chart data
+    fetch(`/reports/chart-data?period=${period}&chart=revenue`)
+        .then(response => response.json())
+        .then(data => {
+            revenueChart.data.labels = data.labels;
+            revenueChart.data.datasets[0].data = data.data;
+            revenueChart.update();
+        });
+}
+
+function drillDown(metric) {
+    // Navigate to detailed view
+    switch(metric) {
+        case 'revenue':
+            window.location.href = '/reports/revenue';
+            break;
+        case 'customers':
+            window.location.href = '/reports/customers';
+            break;
+        case 'sessions':
+            window.location.href = '/reports/sessions';
+            break;
+        case 'orders':
+            window.location.href = '/reports/orders';
+            break;
+    }
+}
+
+function refreshActivity() {
+    const activityContainer = document.getElementById('recent-activity');
+    
+    fetch('/reports/recent-activity')
+        .then(response => response.json())
+        .then(data => {
+            // Update activity timeline
+            activityContainer.innerHTML = data.html;
+        });
+}
+
+function showLoadingState() {
+    // Add loading spinners to metric cards
+    document.querySelectorAll('.metric-card h3').forEach(el => {
+        el.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div>';
+    });
+}
+
+function hideLoadingState() {
+    // Remove loading state (will be updated by updateDashboard)
+}
+
+// Real-time updates
+function updateLiveData() {
+    fetch('/reports/live-data')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('live-revenue').textContent = '$' + data.revenue.toFixed(2);
+            document.getElementById('live-sessions').textContent = data.sessions;
+            document.getElementById('live-orders').textContent = data.orders;
+            document.getElementById('live-alerts').textContent = data.alerts;
+            
+            // Update status indicator
+            document.getElementById('live-status').textContent = 'Connected';
+            document.getElementById('live-status').className = 'badge bg-success text-white';
+        })
+        .catch(error => {
+            document.getElementById('live-status').textContent = 'Disconnected';
+            document.getElementById('live-status').className = 'badge bg-danger text-white';
+        });
+}
+
+// Update every 30 seconds
+setInterval(updateLiveData, 30000);
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-refresh activity every 5 minutes
+    setInterval(refreshActivity, 300000);
+});
+</script>
+{% endblock %}

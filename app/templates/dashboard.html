@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+            <div class="text-muted">
+                <i class="bi bi-clock"></i> {{ moment().format('MMMM Do YYYY, h:mm A') }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary h-100">
+            <div class="card-body text-center">
+                <div class="display-4 text-primary">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h5 class="card-title">Total Customers</h5>
+                <h2 class="text-primary">{{ total_customers }}</h2>
+                <a href="{{ url_for('customers.list_customers') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card border-success h-100">
+            <div class="card-body text-center">
+                <div class="display-4 text-success">
+                    <i class="bi bi-clock"></i>
+                </div>
+                <h5 class="card-title">Active Sessions</h5>
+                <h2 class="text-success">{{ active_sessions }}</h2>
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-success btn-sm">View Sessions</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card border-warning h-100">
+            <div class="card-body text-center">
+                <div class="display-4 text-warning">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <h5 class="card-title">Today's Revenue</h5>
+                <h2 class="text-warning">{{ today_revenue | currency }}</h2>
+                <a href="{{ url_for('reports.revenue_reports') }}" class="btn btn-outline-warning btn-sm">View Reports</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card border-info h-100">
+            <div class="card-body text-center">
+                <div class="display-4 text-info">
+                    <i class="bi bi-cart"></i>
+                </div>
+                <h5 class="card-title">Quick Sale</h5>
+                <p class="card-text">Point of Sale</p>
+                <a href="{{ url_for('orders.pos') }}" class="btn btn-info">Open POS</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-lightning"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <a href="{{ url_for('sessions.checkin') }}" class="btn btn-success btn-lg w-100">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <br>Check-in Customer
+                        </a>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <a href="{{ url_for('customers.add_customer') }}" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-person-plus"></i>
+                            <br>Add Customer
+                        </a>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <a href="{{ url_for('orders.pos') }}" class="btn btn-warning btn-lg w-100">
+                            <i class="bi bi-cash-stack"></i>
+                            <br>Point of Sale
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <!-- Recent Check-ins -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-clock-history"></i> Recent Check-ins</h6>
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_checkins %}
+                    {% for session in recent_checkins %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <div>
+                                <strong>{{ session.customer.full_name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ session.check_in_time | datetime }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{{ 'success' if session.subscription_active else 'primary' }}">
+                                    {{ 'Subscriber' if session.subscription_active else 'Hourly' }}
+                                </span>
+                                <br>
+                                <small class="text-muted">{{ session.duration_hours }}h</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center">No active sessions</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Orders -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-bag"></i> Recent Orders</h6>
+                <a href="{{ url_for('orders.list_orders') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                    {% for order in recent_orders %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <div>
+                                <strong>{{ order.customer.full_name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ order.created_at | datetime }}</small>
+                            </div>
+                            <div class="text-end">
+                                <strong>{{ order.total_amount | currency }}</strong>
+                                <br>
+                                <small class="text-muted">{{ order.items_count }} items</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center">No recent orders</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alerts Section -->
+{% if low_stock_products or expiring_products %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h6><i class="bi bi-exclamation-triangle"></i> Alerts</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% if low_stock_products %}
+                    <div class="col-md-6">
+                        <h6 class="text-danger">Low Stock Items</h6>
+                        {% for product in low_stock_products %}
+                            <div class="alert alert-warning py-2">
+                                <strong>{{ product.name }}</strong> - Only {{ product.current_stock }} left
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if expiring_products %}
+                    <div class="col-md-6">
+                        <h6 class="text-danger">Expiring Items</h6>
+                        {% for product in expiring_products %}
+                            <div class="alert alert-danger py-2">
+                                <strong>{{ product.name }}</strong> - Expires in {{ product.days_until_expiry }} days
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh dashboard every 30 seconds
+setInterval(function() {
+    // Only refresh if user is on dashboard and not interacting
+    if (document.hidden === false) {
+        // You could add HTMX refresh here for live updates
+        console.log('Dashboard auto-refresh check');
+    }
+}, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+
+{% block title %}Expense Reports - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.expense-card {
+    border-left: 4px solid var(--primary-color);
+    background: var(--light-bg);
+    margin-bottom: 1rem;
+}
+
+.expense-category {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: white;
+}
+
+.category-utilities { background-color: #DC143C; }
+.category-inventory { background-color: #059669; }
+.category-maintenance { background-color: #D97706; }
+.category-marketing { background-color: #0284C7; }
+.category-other { background-color: #6B7280; }
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 20px 0;
+}
+
+.profit-indicator {
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.trend-positive { color: #059669; }
+.trend-negative { color: #DC2626; }
+.trend-neutral { color: #6B7280; }
+
+@media (max-width: 768px) {
+    .chart-container {
+        height: 250px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-receipt"></i> Expense & Profit Analysis</h1>
+            <div>
+                <a href="{{ url_for('config.add_expense') }}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> Add Expense
+                </a>
+                <button class="btn btn-outline-primary" onclick="exportExpenseReport()">
+                    <i class="bi bi-download"></i> Export Report
+                </button>
+                <a href="{{ url_for('reports.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Range Selector -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-2">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" 
+                               value="{{ start_date or today.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" 
+                               value="{{ end_date or today.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="category" class="form-label">Category</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">All Categories</option>
+                            <option value="utilities" {{ 'selected' if category_filter == 'utilities' }}>Utilities</option>
+                            <option value="inventory" {{ 'selected' if category_filter == 'inventory' }}>Inventory</option>
+                            <option value="maintenance" {{ 'selected' if category_filter == 'maintenance' }}>Maintenance</option>
+                            <option value="marketing" {{ 'selected' if category_filter == 'marketing' }}>Marketing</option>
+                            <option value="other" {{ 'selected' if category_filter == 'other' }}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Update
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="btn-group w-100" role="group">
+                            <a href="?period=month" class="btn btn-outline-secondary">This Month</a>
+                            <a href="?period=quarter" class="btn btn-outline-secondary">Quarter</a>
+                            <a href="?period=year" class="btn btn-outline-secondary">Year</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Overview -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-success display-6"></i>
+                <h3 class="text-success mt-2">{{ total_revenue | currency }}</h3>
+                <h6 class="text-muted">Total Revenue</h6>
+                <small class="trend-positive">
+                    <i class="bi bi-arrow-up"></i> {{ revenue_growth | round(1) }}% vs prev period
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-danger">
+            <div class="card-body text-center">
+                <i class="bi bi-receipt text-danger display-6"></i>
+                <h3 class="text-danger mt-2">{{ total_expenses | currency }}</h3>
+                <h6 class="text-muted">Total Expenses</h6>
+                <small class="trend-{{ 'negative' if expense_growth > 0 else 'positive' }}">
+                    <i class="bi bi-arrow-{{ 'up' if expense_growth > 0 else 'down' }}"></i> 
+                    {{ expense_growth | abs | round(1) }}% vs prev period
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up text-primary display-6"></i>
+                <h3 class="text-primary mt-2">{{ net_profit | currency }}</h3>
+                <h6 class="text-muted">Net Profit</h6>
+                <small class="profit-indicator trend-{{ 'positive' if net_profit >= 0 else 'negative' }}">
+                    {{ (net_profit / total_revenue * 100) | round(1) if total_revenue > 0 else 0 }}% margin
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-calendar text-info display-6"></i>
+                <h3 class="text-info mt-2">{{ avg_daily_profit | currency }}</h3>
+                <h6 class="text-muted">Avg Daily Profit</h6>
+                <small class="text-muted">Based on {{ total_days }} days</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Profit Trend Chart -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-line-chart"></i> Profit & Loss Trend</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="changeProfitView('daily')">Daily</button>
+                    <button class="btn btn-outline-secondary" onclick="changeProfitView('weekly')">Weekly</button>
+                    <button class="btn btn-outline-secondary" onclick="changeProfitView('monthly')">Monthly</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="profitTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Expense Breakdown -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-pie-chart"></i> Expense Breakdown</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="expenseBreakdownChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Expense Categories Analysis -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-tags"></i> Expense Categories Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for category in expense_categories %}
+                    <div class="col-md-6 mb-3">
+                        <div class="expense-card p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="d-flex align-items-center">
+                                    <span class="expense-category category-{{ category.name }}">
+                                        {{ category.name.title() }}
+                                    </span>
+                                    <span class="ms-2 text-muted">{{ category.expense_count }} expenses</span>
+                                </div>
+                                <strong class="text-danger">{{ category.total_amount | currency }}</strong>
+                            </div>
+                            
+                            <div class="progress mb-2">
+                                <div class="progress-bar bg-{{ category.name }}" 
+                                     style="width: {{ (category.total_amount / total_expenses * 100) | round }}%"></div>
+                            </div>
+                            
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <small class="text-muted">% of Total</small>
+                                    <br><strong>{{ (category.total_amount / total_expenses * 100) | round(1) }}%</strong>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted">Avg Expense</small>
+                                    <br><strong>{{ (category.total_amount / category.expense_count) | currency }}</strong>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted">Change</small>
+                                    <br><strong class="trend-{{ 'negative' if category.growth > 0 else 'positive' }}">
+                                        {{ '+' if category.growth > 0 else '' }}{{ category.growth | round(1) }}%
+                                    </strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Expenses & Top Expenses -->
+<div class="row">
+    <!-- Recent Expenses -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-clock-history"></i> Recent Expenses</h6>
+                <a href="{{ url_for('config.expense_list') }}" class="btn btn-sm btn-outline-primary">
+                    View All
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_expenses %}
+                    <div class="list-group list-group-flush">
+                        {% for expense in recent_expenses[:10] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                            <div>
+                                <strong>{{ expense.description }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    <span class="expense-category category-{{ expense.category }}">
+                                        {{ expense.category.title() }}
+                                    </span>
+                                    • {{ expense.date.strftime('%m/%d/%Y') }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-danger">{{ expense.amount | currency }}</strong>
+                                {% if expense.is_recurring %}
+                                    <br><small class="text-warning">
+                                        <i class="bi bi-arrow-repeat"></i> Recurring
+                                    </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-receipt text-muted display-4"></i>
+                        <p class="text-muted mt-2">No recent expenses</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Expenses -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-exclamation-triangle"></i> Highest Expenses (This Period)</h6>
+            </div>
+            <div class="card-body">
+                {% if top_expenses %}
+                    <div class="list-group list-group-flush">
+                        {% for expense in top_expenses[:10] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                            <div>
+                                <strong>{{ expense.description }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    <span class="expense-category category-{{ expense.category }}">
+                                        {{ expense.category.title() }}
+                                    </span>
+                                    • {{ expense.date.strftime('%m/%d/%Y') }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-danger">{{ expense.amount | currency }}</strong>
+                                <br><small class="text-muted">
+                                    {{ (expense.amount / total_expenses * 100) | round(1) }}% of total
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-graph-down text-muted display-4"></i>
+                        <p class="text-muted mt-2">No expenses in this period</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Expense Table -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-table"></i> Detailed Expense Report</h6>
+                <button class="btn btn-sm btn-outline-primary" onclick="toggleExpenseView()">
+                    <i class="bi bi-list"></i> Toggle View
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Payment Method</th>
+                                <th>Impact on Profit</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in detailed_expenses %}
+                            <tr>
+                                <td>
+                                    <strong>{{ expense.date.strftime('%m/%d/%Y') }}</strong>
+                                    <br><small class="text-muted">{{ expense.date.strftime('%A') }}</small>
+                                </td>
+                                <td>
+                                    <strong>{{ expense.description }}</strong>
+                                    {% if expense.notes %}
+                                        <br><small class="text-muted">{{ expense.notes[:50] }}{% if expense.notes|length > 50 %}...{% endif %}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="expense-category category-{{ expense.category }}">
+                                        {{ expense.category.title() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong class="text-danger">{{ expense.amount | currency }}</strong>
+                                    {% if expense.is_recurring %}
+                                        <br><small class="text-warning">
+                                            <i class="bi bi-arrow-repeat"></i> Monthly
+                                        </small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ expense.payment_method or 'N/A' }}</td>
+                                <td>
+                                    {% set daily_revenue = expense.date_revenue or 0 %}
+                                    {% set impact_percentage = (expense.amount / daily_revenue * 100) if daily_revenue > 0 else 0 %}
+                                    
+                                    {% if impact_percentage > 50 %}
+                                        <span class="badge bg-danger">High Impact</span>
+                                        <br><small class="text-danger">{{ impact_percentage | round(1) }}% of day's revenue</small>
+                                    {% elif impact_percentage > 20 %}
+                                        <span class="badge bg-warning">Medium Impact</span>
+                                        <br><small class="text-warning">{{ impact_percentage | round(1) }}% of day's revenue</small>
+                                    {% else %}
+                                        <span class="badge bg-success">Low Impact</span>
+                                        <br><small class="text-success">{{ impact_percentage | round(1) }}% of day's revenue</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('config.edit_expense', id=expense.id) }}" 
+                                           class="btn btn-outline-primary" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button class="btn btn-outline-danger" title="Delete" 
+                                                onclick="deleteExpense({{ expense.id }})">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <th colspan="3">Total Expenses</th>
+                                <th><strong class="text-danger">{{ total_expenses | currency }}</strong></th>
+                                <th colspan="3">
+                                    <strong class="profit-indicator trend-{{ 'positive' if net_profit >= 0 else 'negative' }}">
+                                        Net Profit: {{ net_profit | currency }}
+                                    </strong>
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Chart colors
+const chartColors = {
+    revenue: '#059669',
+    expenses: '#DC2626',
+    profit: '#0284C7',
+    categories: {
+        utilities: '#DC143C',
+        inventory: '#059669',
+        maintenance: '#D97706',
+        marketing: '#0284C7',
+        other: '#6B7280'
+    }
+};
+
+// Profit Trend Chart
+const profitTrendCtx = document.getElementById('profitTrendChart').getContext('2d');
+const profitTrendChart = new Chart(profitTrendCtx, {
+    type: 'line',
+    data: {
+        labels: {{ profit_chart_labels | tojson }},
+        datasets: [{
+            label: 'Revenue',
+            data: {{ revenue_chart_data | tojson }},
+            borderColor: chartColors.revenue,
+            backgroundColor: chartColors.revenue + '20',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Expenses',
+            data: {{ expenses_chart_data | tojson }},
+            borderColor: chartColors.expenses,
+            backgroundColor: chartColors.expenses + '20',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Net Profit',
+            data: {{ profit_chart_data | tojson }},
+            borderColor: chartColors.profit,
+            backgroundColor: function(context) {
+                const value = context.parsed.y;
+                return value >= 0 ? chartColors.profit + '20' : chartColors.expenses + '20';
+            },
+            borderWidth: 4,
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toFixed(2);
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Expense Breakdown Chart
+const expenseBreakdownCtx = document.getElementById('expenseBreakdownChart').getContext('2d');
+const expenseBreakdownChart = new Chart(expenseBreakdownCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ expense_breakdown_labels | tojson }},
+        datasets: [{
+            data: {{ expense_breakdown_data | tojson }},
+            backgroundColor: [
+                chartColors.categories.utilities,
+                chartColors.categories.inventory,
+                chartColors.categories.maintenance,
+                chartColors.categories.marketing,
+                chartColors.categories.other
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    boxWidth: 12
+                }
+            }
+        }
+    }
+});
+
+function changeProfitView(period) {
+    // Update profit chart based on period
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    fetch(`/reports/expenses/chart-data?period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            profitTrendChart.data.labels = data.labels;
+            profitTrendChart.data.datasets[0].data = data.revenue;
+            profitTrendChart.data.datasets[1].data = data.expenses;
+            profitTrendChart.data.datasets[2].data = data.profit;
+            profitTrendChart.update();
+        });
+}
+
+function exportExpenseReport() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'csv');
+    window.location.href = window.location.pathname + '?' + params.toString();
+}
+
+function toggleExpenseView() {
+    // Toggle between different table views
+    // Implementation for different view modes
+}
+
+function deleteExpense(expenseId) {
+    if (confirm('Are you sure you want to delete this expense? This action cannot be undone.')) {
+        fetch(`/config/expenses/${expenseId}/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Failed to delete expense', 'danger');
+            }
+        });
+    }
+}
+
+// Auto-submit date changes
+document.getElementById('start_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('end_date').value) {
+        this.form.submit();
+    }
+});
+
+document.getElementById('end_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('start_date').value) {
+        this.form.submit();
+    }
+});
+
+document.getElementById('category').addEventListener('change', function() {
+    this.form.submit();
+});
+</script>
+{% endblock %}

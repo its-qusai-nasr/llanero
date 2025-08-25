@@ -1,0 +1,608 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Alerts - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-exclamation-triangle"></i> Inventory Alerts</h1>
+            <div>
+                <button class="btn btn-outline-success" onclick="markAllAsRead()">
+                    <i class="bi bi-check-all"></i> Mark All Read
+                </button>
+                <a href="{{ url_for('config.inventory') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-boxes"></i> Back to Inventory
+                </a>
+                <a href="{{ url_for('config.alert_settings') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-gear"></i> Alert Settings
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Summary -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-danger">
+            <div class="card-body text-center">
+                <i class="bi bi-x-circle text-danger display-6"></i>
+                <h6 class="mt-2">Out of Stock</h6>
+                <h4 class="text-danger">{{ out_of_stock_alerts | length }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-exclamation-triangle text-warning display-6"></i>
+                <h6 class="mt-2">Low Stock</h6>
+                <h4 class="text-warning">{{ low_stock_alerts | length }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-calendar-x text-info display-6"></i>
+                <h6 class="mt-2">Expiring Soon</h6>
+                <h4 class="text-info">{{ expiring_alerts | length }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-secondary">
+            <div class="card-body text-center">
+                <i class="bi bi-calendar-date text-secondary display-6"></i>
+                <h6 class="mt-2">Expired</h6>
+                <h4 class="text-secondary">{{ expired_alerts | length }}</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Alerts -->
+{% if out_of_stock_alerts or expired_alerts %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h6><i class="bi bi-exclamation-triangle"></i> Critical Alerts - Immediate Action Required</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% if out_of_stock_alerts %}
+                    <div class="col-md-6">
+                        <h6 class="text-danger">Out of Stock Items</h6>
+                        <div class="list-group">
+                            {% for product in out_of_stock_alerts[:5] %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-x-circle text-danger me-2"></i>
+                                    <strong>{{ product.name }}</strong>
+                                    {% if product.category %}
+                                        <br><small class="text-muted">{{ product.category.name }}</small>
+                                    {% endif %}
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-success" 
+                                            onclick="quickAddStock({{ product.id }}, '{{ product.name }}')">
+                                        <i class="bi bi-plus"></i> Add Stock
+                                    </button>
+                                    <a href="{{ url_for('config.edit_product', id=product.id) }}" 
+                                       class="btn btn-outline-primary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if out_of_stock_alerts | length > 5 %}
+                                <div class="list-group-item text-center">
+                                    <small class="text-muted">+{{ out_of_stock_alerts | length - 5 }} more items</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if expired_alerts %}
+                    <div class="col-md-6">
+                        <h6 class="text-danger">Expired Items</h6>
+                        <div class="list-group">
+                            {% for product in expired_alerts[:5] %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-calendar-x text-danger me-2"></i>
+                                    <strong>{{ product.name }}</strong>
+                                    <br><small class="text-danger">
+                                        Expired {{ product.days_past_expiry }} days ago
+                                    </small>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-warning" 
+                                            onclick="removeExpired({{ product.id }})">
+                                        <i class="bi bi-trash"></i> Remove
+                                    </button>
+                                    <button class="btn btn-outline-info" 
+                                            onclick="extendExpiry({{ product.id }})">
+                                        <i class="bi bi-calendar-plus"></i> Extend
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if expired_alerts | length > 5 %}
+                                <div class="list-group-item text-center">
+                                    <small class="text-muted">+{{ expired_alerts | length - 5 }} more items</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Warning Alerts -->
+{% if low_stock_alerts or expiring_alerts %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6><i class="bi bi-exclamation-triangle"></i> Warning Alerts - Action Recommended</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% if low_stock_alerts %}
+                    <div class="col-md-6">
+                        <h6 class="text-warning">Low Stock Items</h6>
+                        <div class="list-group">
+                            {% for product in low_stock_alerts[:8] %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                                    <strong>{{ product.name }}</strong>
+                                    <br><small class="text-muted">
+                                        {{ product.current_stock }} left (min: {{ product.min_stock_alert }})
+                                    </small>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-success" 
+                                            onclick="quickAddStock({{ product.id }}, '{{ product.name }}')">
+                                        <i class="bi bi-plus"></i> Restock
+                                    </button>
+                                    <button class="btn btn-outline-secondary" 
+                                            onclick="adjustAlert({{ product.id }}, {{ product.min_stock_alert }})">
+                                        <i class="bi bi-bell"></i> Adjust Alert
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if low_stock_alerts | length > 8 %}
+                                <div class="list-group-item text-center">
+                                    <small class="text-muted">+{{ low_stock_alerts | length - 8 }} more items</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if expiring_alerts %}
+                    <div class="col-md-6">
+                        <h6 class="text-info">Expiring Soon</h6>
+                        <div class="list-group">
+                            {% for product in expiring_alerts[:8] %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-calendar-date text-info me-2"></i>
+                                    <strong>{{ product.name }}</strong>
+                                    <br><small class="text-info">
+                                        Expires in {{ product.days_until_expiry }} days
+                                        ({{ product.expiry_date.strftime('%m/%d/%Y') }})
+                                    </small>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-primary" 
+                                            onclick="createPromotion({{ product.id }})">
+                                        <i class="bi bi-percent"></i> Promote
+                                    </button>
+                                    <button class="btn btn-outline-warning" 
+                                            onclick="markForDisposal({{ product.id }})">
+                                        <i class="bi bi-trash"></i> Dispose
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if expiring_alerts | length > 8 %}
+                                <div class="list-group-item text-center">
+                                    <small class="text-muted">+{{ expiring_alerts | length - 8 }} more items</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- All Alerts Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-list"></i> All Inventory Alerts</h6>
+                <div>
+                    <button class="btn btn-sm btn-outline-warning" onclick="bulkResolve()">
+                        <i class="bi bi-check-square"></i> Bulk Resolve
+                    </button>
+                    <button class="btn btn-sm btn-outline-info" onclick="exportAlerts()">
+                        <i class="bi bi-download"></i> Export
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% set all_alerts = out_of_stock_alerts + low_stock_alerts + expiring_alerts + expired_alerts %}
+                {% if all_alerts %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="select-all" onchange="toggleAllAlerts()">
+                                    </th>
+                                    <th>Priority</th>
+                                    <th>Product</th>
+                                    <th>Alert Type</th>
+                                    <th>Details</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in all_alerts %}
+                                <tr class="table-{{ 'danger' if product.current_stock == 0 or product.is_expired else 'warning' if product.is_low_stock or product.is_expiring_soon else '' }}">
+                                    <td>
+                                        <input type="checkbox" class="alert-checkbox" value="{{ product.id }}">
+                                    </td>
+                                    <td>
+                                        {% if product.current_stock == 0 or product.is_expired %}
+                                            <span class="badge bg-danger">Critical</span>
+                                        {% elif product.is_low_stock or product.is_expiring_soon %}
+                                            <span class="badge bg-warning">Warning</span>
+                                        {% else %}
+                                            <span class="badge bg-info">Info</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if product.category %}
+                                                {% if product.category.name == 'Beverages' %}
+                                                    <i class="bi bi-cup-straw text-info me-2"></i>
+                                                {% elif product.category.name == 'Snacks' %}
+                                                    <i class="bi bi-cookie text-warning me-2"></i>
+                                                {% else %}
+                                                    <i class="bi bi-box text-secondary me-2"></i>
+                                                {% endif %}
+                                            {% else %}
+                                                <i class="bi bi-box text-secondary me-2"></i>
+                                            {% endif %}
+                                            
+                                            <div>
+                                                <strong>{{ product.name }}</strong>
+                                                {% if product.category %}
+                                                    <br><small class="text-muted">{{ product.category.name }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if product.current_stock == 0 %}
+                                            <span class="badge bg-danger">Out of Stock</span>
+                                        {% elif product.is_low_stock %}
+                                            <span class="badge bg-warning">Low Stock</span>
+                                        {% endif %}
+                                        
+                                        {% if product.is_expired %}
+                                            <br><span class="badge bg-danger">Expired</span>
+                                        {% elif product.is_expiring_soon %}
+                                            <br><span class="badge bg-info">Expiring Soon</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if product.current_stock == 0 %}
+                                            <strong class="text-danger">0 units remaining</strong>
+                                        {% elif product.is_low_stock %}
+                                            <strong class="text-warning">{{ product.current_stock }} units left</strong>
+                                            <br><small class="text-muted">Min: {{ product.min_stock_alert }}</small>
+                                        {% endif %}
+                                        
+                                        {% if product.expiry_date %}
+                                            {% if product.is_expired %}
+                                                <br><span class="text-danger">Expired {{ product.days_past_expiry }} days ago</span>
+                                            {% elif product.is_expiring_soon %}
+                                                <br><span class="text-info">Expires in {{ product.days_until_expiry }} days</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            {% if product.current_stock == 0 or product.is_low_stock %}
+                                                <button class="btn btn-outline-success" title="Add Stock" 
+                                                        onclick="quickAddStock({{ product.id }}, '{{ product.name }}')">
+                                                    <i class="bi bi-plus-circle"></i>
+                                                </button>
+                                            {% endif %}
+                                            
+                                            {% if product.is_expiring_soon or product.is_expired %}
+                                                <button class="btn btn-outline-primary" title="Create Promotion" 
+                                                        onclick="createPromotion({{ product.id }})">
+                                                    <i class="bi bi-percent"></i>
+                                                </button>
+                                            {% endif %}
+                                            
+                                            <button class="btn btn-outline-secondary" title="Resolve Alert" 
+                                                    onclick="resolveAlert({{ product.id }})">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-check-circle text-success display-1"></i>
+                        <h5 class="text-success mt-3">No Active Alerts</h5>
+                        <p class="text-muted">Your inventory is in good shape!</p>
+                        <a href="{{ url_for('config.inventory') }}" class="btn btn-primary">
+                            <i class="bi bi-boxes"></i> View Inventory
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Add Stock Modal -->
+<div class="modal fade" id="quickAddStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Quick Add Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="quickAddStockForm">
+                    <input type="hidden" id="quick_product_id">
+                    <div class="mb-3">
+                        <label class="form-label">Product</label>
+                        <input type="text" class="form-control" id="quick_product_name" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quick_quantity" class="form-label">Quantity to Add</label>
+                        <input type="number" class="form-control" id="quick_quantity" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quick_reason" class="form-label">Reason</label>
+                        <select class="form-select" id="quick_reason">
+                            <option value="Emergency restock">Emergency restock</option>
+                            <option value="Scheduled delivery">Scheduled delivery</option>
+                            <option value="Manual adjustment">Manual adjustment</option>
+                            <option value="Found inventory">Found inventory</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="confirmQuickAddStock()">Add Stock</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedAlerts = new Set();
+
+function toggleAllAlerts() {
+    const selectAll = document.getElementById('select-all');
+    const checkboxes = document.querySelectorAll('.alert-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+        if (selectAll.checked) {
+            selectedAlerts.add(checkbox.value);
+        } else {
+            selectedAlerts.delete(checkbox.value);
+        }
+    });
+}
+
+function quickAddStock(productId, productName) {
+    document.getElementById('quick_product_id').value = productId;
+    document.getElementById('quick_product_name').value = productName;
+    document.getElementById('quick_quantity').value = '';
+    
+    new bootstrap.Modal(document.getElementById('quickAddStockModal')).show();
+}
+
+function confirmQuickAddStock() {
+    const productId = document.getElementById('quick_product_id').value;
+    const quantity = parseInt(document.getElementById('quick_quantity').value);
+    const reason = document.getElementById('quick_reason').value;
+    
+    if (!quantity || quantity <= 0) {
+        alert('Please enter a valid quantity');
+        return;
+    }
+    
+    fetch('/config/inventory/quick-add-stock', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            product_id: productId,
+            quantity: quantity,
+            reason: reason
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            LlaneroApp.showNotification(`Added ${quantity} units successfully`, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('quickAddStockModal')).hide();
+            location.reload();
+        } else {
+            LlaneroApp.showNotification('Error adding stock', 'danger');
+        }
+    });
+}
+
+function adjustAlert(productId, currentLevel) {
+    const newLevel = prompt(`Enter new minimum stock alert level (current: ${currentLevel}):`);
+    if (newLevel !== null && !isNaN(newLevel) && newLevel >= 0) {
+        fetch(`/config/products/${productId}/update-alert-level`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ min_stock_alert: parseInt(newLevel) })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification('Alert level updated successfully', 'success');
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Error updating alert level', 'danger');
+            }
+        });
+    }
+}
+
+function createPromotion(productId) {
+    const discount = prompt('Enter discount percentage for promotion (e.g., 20 for 20% off):');
+    if (discount && !isNaN(discount) && discount > 0 && discount <= 100) {
+        // Implementation for creating promotions
+        LlaneroApp.showNotification(`Created ${discount}% promotion`, 'success');
+    }
+}
+
+function removeExpired(productId) {
+    if (confirm('Remove all expired stock for this product?')) {
+        fetch(`/config/inventory/remove-expired/${productId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification('Expired stock removed', 'success');
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Error removing expired stock', 'danger');
+            }
+        });
+    }
+}
+
+function extendExpiry(productId) {
+    const newDate = prompt('Enter new expiry date (YYYY-MM-DD):');
+    if (newDate && new Date(newDate) > new Date()) {
+        fetch(`/config/inventory/extend-expiry/${productId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ new_expiry_date: newDate })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification('Expiry date extended', 'success');
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Error extending expiry date', 'danger');
+            }
+        });
+    }
+}
+
+function markForDisposal(productId) {
+    if (confirm('Mark this product for disposal?')) {
+        // Implementation for disposal tracking
+        LlaneroApp.showNotification('Product marked for disposal', 'warning');
+    }
+}
+
+function resolveAlert(productId) {
+    if (confirm('Mark this alert as resolved?')) {
+        // Implementation for resolving individual alerts
+        LlaneroApp.showNotification('Alert resolved', 'success');
+    }
+}
+
+function markAllAsRead() {
+    if (confirm('Mark all alerts as read?')) {
+        fetch('/config/alerts/mark-all-read', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification('All alerts marked as read', 'success');
+                location.reload();
+            }
+        });
+    }
+}
+
+function bulkResolve() {
+    if (selectedAlerts.size === 0) {
+        alert('Please select alerts to resolve');
+        return;
+    }
+    
+    if (confirm(`Resolve ${selectedAlerts.size} selected alerts?`)) {
+        fetch('/config/alerts/bulk-resolve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_ids: Array.from(selectedAlerts) })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification(`Resolved ${selectedAlerts.size} alerts`, 'success');
+                location.reload();
+            }
+        });
+    }
+}
+
+function exportAlerts() {
+    window.location.href = '/config/alerts/export';
+}
+
+// Individual checkbox handling
+document.querySelectorAll('.alert-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        if (this.checked) {
+            selectedAlerts.add(this.value);
+        } else {
+            selectedAlerts.delete(this.value);
+        }
+    });
+});
+</script>
+{% endblock %>

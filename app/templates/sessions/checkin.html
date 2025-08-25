@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}Check-in Customer - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-box-arrow-in-right"></i> Customer Check-in</h1>
+            <div>
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-info">
+                    <i class="bi bi-clock"></i> Active Sessions
+                </a>
+                <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-house"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Search -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h6><i class="bi bi-search"></i> Find Customer</h6>
+                <div class="position-relative">
+                    <input type="text" class="form-control form-control-lg" 
+                           data-search="customers" placeholder="Search by name or phone number..." 
+                           autocomplete="off">
+                    <div data-search-results="customers" class="search-results" style="display: none;"></div>
+                </div>
+                <div class="form-text">Type at least 2 characters to search existing customers</div>
+                
+                <!-- Selected Customer Info -->
+                <div class="customer-info mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Check-in Form -->
+<div class="row" id="checkin-form" style="display: none;">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-person-check"></i> Check-in Details</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="checkinForm">
+                    <input type="hidden" name="customer_id" id="customer_id">
+                    
+                    <!-- Current Settings Display -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-info">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-clock text-info display-6"></i>
+                                    <h6 class="mt-2">Hourly Rate</h6>
+                                    <h4 class="text-info">{{ config.get_value('hourly_rate', '5.00') | currency }}/hour</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-success" id="subscription-card" style="display: none;">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-star text-success display-6"></i>
+                                    <h6 class="mt-2">Subscription</h6>
+                                    <h4 class="text-success">Free Time!</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="2" 
+                                  placeholder="Any special notes for this session..."></textarea>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" onclick="clearSelection()">
+                            <i class="bi bi-arrow-clockwise"></i> Clear Selection
+                        </button>
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-box-arrow-in-right"></i> Check In Now
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Customer Info Sidebar -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-person"></i> Customer Details</h6>
+            </div>
+            <div class="card-body" id="customer-details">
+                <!-- Will be populated by JavaScript -->
+            </div>
+        </div>
+        
+        <!-- Recent Activity -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-clock-history"></i> Recent Activity</h6>
+            </div>
+            <div class="card-body" id="customer-activity">
+                <!-- Will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Customers (Quick Selection) -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-people"></i> Recent Customers (Quick Check-in)</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_customers %}
+                    <div class="row">
+                        {% for customer in recent_customers %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card customer-quick-select" data-customer-id="{{ customer.id }}" 
+                                 data-customer-name="{{ customer.full_name }}"
+                                 data-has-subscription="{{ customer.has_active_subscription }}">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-person-circle display-4 text-primary"></i>
+                                    <h6 class="mt-2">{{ customer.full_name }}</h6>
+                                    <small class="text-muted">{{ customer.mobile_number }}</small>
+                                    {% if customer.has_active_subscription %}
+                                        <br><span class="badge bg-success mt-1">Subscriber</span>
+                                    {% endif %}
+                                    {% if customer.current_session %}
+                                        <br><span class="badge bg-warning mt-1">Already Checked In</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-people text-muted display-4"></i>
+                        <p class="text-muted mt-2">No recent customers</p>
+                        <a href="{{ url_for('customers.add_customer') }}" class="btn btn-primary">
+                            <i class="bi bi-person-plus"></i> Add First Customer
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedCustomer = null;
+
+// Handle customer search result selection
+document.addEventListener('searchResultSelected', function(e) {
+    if (e.detail.type === 'customers') {
+        selectCustomer(e.detail.id, e.detail.name);
+    }
+});
+
+// Handle quick customer selection
+document.querySelectorAll('.customer-quick-select').forEach(card => {
+    card.addEventListener('click', function() {
+        const customerId = this.dataset.customerId;
+        const customerName = this.dataset.customerName;
+        const hasSubscription = this.dataset.hasSubscription === 'true';
+        
+        selectCustomer(customerId, customerName);
+    });
+});
+
+function selectCustomer(customerId, customerName) {
+    selectedCustomer = { id: customerId, name: customerName };
+    
+    // Update form
+    document.getElementById('customer_id').value = customerId;
+    
+    // Show check-in form
+    document.getElementById('checkin-form').style.display = 'block';
+    
+    // Update customer info display
+    document.querySelector('.customer-info').innerHTML = `
+        <div class="alert alert-success">
+            <i class="bi bi-person-check"></i> 
+            <strong>Selected:</strong> ${customerName}
+            <button type="button" class="btn-close float-end" onclick="clearSelection()"></button>
+        </div>
+    `;
+    
+    // Fetch and display customer details
+    fetchCustomerDetails(customerId);
+    
+    // Scroll to form
+    document.getElementById('checkin-form').scrollIntoView({ behavior: 'smooth' });
+}
+
+function clearSelection() {
+    selectedCustomer = null;
+    
+    // Clear form
+    document.getElementById('customer_id').value = '';
+    document.getElementById('notes').value = '';
+    
+    // Hide check-in form
+    document.getElementById('checkin-form').style.display = 'none';
+    
+    // Clear customer info
+    document.querySelector('.customer-info').innerHTML = '';
+    
+    // Clear search
+    document.querySelector('[data-search="customers"]').value = '';
+    document.querySelector('[data-search-results="customers"]').style.display = 'none';
+    
+    // Remove selection highlights
+    document.querySelectorAll('.customer-quick-select').forEach(card => {
+        card.classList.remove('border-primary');
+    });
+}
+
+function fetchCustomerDetails(customerId) {
+    // In a real implementation, this would fetch from an API
+    // For now, we'll update the UI based on available data
+    
+    document.getElementById('customer-details').innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading customer details...</p>
+        </div>
+    `;
+    
+    // Simulate loading and then show basic info
+    setTimeout(() => {
+        document.getElementById('customer-details').innerHTML = `
+            <p><strong>Customer ID:</strong> ${customerId}</p>
+            <p><strong>Status:</strong> Ready for check-in</p>
+            <a href="/customers/${customerId}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-eye"></i> View Full Profile
+            </a>
+        `;
+        
+        document.getElementById('customer-activity').innerHTML = `
+            <p class="text-muted">Recent activity will be shown here after check-in.</p>
+        `;
+    }, 500);
+}
+
+// Highlight selected quick customer
+document.querySelectorAll('.customer-quick-select').forEach(card => {
+    card.addEventListener('click', function() {
+        // Remove previous selections
+        document.querySelectorAll('.customer-quick-select').forEach(c => {
+            c.classList.remove('border-primary');
+        });
+        
+        // Highlight selected
+        this.classList.add('border-primary');
+    });
+});
+
+// Form submission
+document.getElementById('checkinForm').addEventListener('submit', function(e) {
+    if (!selectedCustomer) {
+        e.preventDefault();
+        alert('Please select a customer first');
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Checking In...';
+    submitBtn.disabled = true;
+    
+    // Form will submit normally, this just provides user feedback
+});
+</script>
+{% endblock %}

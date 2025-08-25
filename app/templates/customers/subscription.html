@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Subscription - {{ customer.full_name }} - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-star"></i> Manage Subscription - {{ customer.full_name }}</h1>
+            <div>
+                <a href="{{ url_for('customers.view_customer', id=customer.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-eye"></i> View Customer
+                </a>
+                <a href="{{ url_for('customers.list_customers') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Current Subscription Status -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-info-circle"></i> Current Status</h6>
+            </div>
+            <div class="card-body">
+                {% if customer.subscription_status == 'active' %}
+                    <div class="text-center mb-3">
+                        <i class="bi bi-star-fill text-success display-3"></i>
+                        <h5 class="text-success">Active Subscriber</h5>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <strong>Type:</strong> {{ customer.subscription_type.title() }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Started:</strong> {{ customer.subscription_start_date.strftime('%B %d, %Y') }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Expires:</strong> {{ customer.subscription_end_date.strftime('%B %d, %Y') }}
+                    </div>
+                    
+                    {% set days_left = (customer.subscription_end_date - today).days %}
+                    <div class="mb-2">
+                        <strong>Days Left:</strong> 
+                        <span class="badge bg-{{ 'warning' if days_left <= 3 else 'success' }}">
+                            {{ days_left }} days
+                        </span>
+                    </div>
+                    
+                    <div class="progress">
+                        {% set total_days = (customer.subscription_end_date - customer.subscription_start_date).days %}
+                        {% set progress = ((total_days - days_left) / total_days * 100) if total_days > 0 else 0 %}
+                        <div class="progress-bar bg-success" style="width: {{ progress }}%"></div>
+                    </div>
+                    
+                {% elif customer.subscription_status == 'expired' %}
+                    <div class="text-center mb-3">
+                        <i class="bi bi-star text-warning display-3"></i>
+                        <h5 class="text-warning">Expired Subscription</h5>
+                    </div>
+                    
+                    <div class="text-muted text-center">
+                        Last subscription ({{ customer.subscription_type.title() }}) expired on<br>
+                        {{ customer.subscription_end_date.strftime('%B %d, %Y') }}
+                    </div>
+                    
+                {% else %}
+                    <div class="text-center mb-3">
+                        <i class="bi bi-star text-muted display-3"></i>
+                        <h5 class="text-muted">No Subscription</h5>
+                    </div>
+                    
+                    <div class="text-muted text-center">
+                        Customer is currently paying hourly rates
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Subscription Benefits -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-gift"></i> Subscription Benefits</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li><i class="bi bi-check-circle text-success"></i> Unlimited library time</li>
+                    <li><i class="bi bi-check-circle text-success"></i> No hourly charges</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Priority reservations</li>
+                    <li><i class="bi bi-check-circle text-success"></i> Special member rates</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Subscription Management -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-gear"></i> Subscription Management</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-12 mb-4">
+                            <label class="form-label">Subscription Type</label>
+                            <div class="row g-3">
+                                <!-- No Subscription -->
+                                <div class="col-md-4">
+                                    <div class="card border-secondary h-100">
+                                        <div class="card-body text-center">
+                                            <input type="radio" class="form-check-input" name="subscription_type" 
+                                                   value="none" id="sub_none" 
+                                                   {{ 'checked' if customer.subscription_type == 'none' or not customer.subscription_type }}>
+                                            <label for="sub_none" class="form-check-label w-100">
+                                                <i class="bi bi-clock display-4 text-secondary d-block mb-2"></i>
+                                                <h6>Hourly</h6>
+                                                <p class="text-muted small">Pay per hour</p>
+                                                <h5 class="text-secondary">{{ config.get_value('hourly_rate', '5.00') | currency }}/hour</h5>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Weekly Subscription -->
+                                <div class="col-md-4">
+                                    <div class="card border-warning h-100">
+                                        <div class="card-body text-center">
+                                            <input type="radio" class="form-check-input" name="subscription_type" 
+                                                   value="weekly" id="sub_weekly" 
+                                                   {{ 'checked' if customer.subscription_type == 'weekly' }}>
+                                            <label for="sub_weekly" class="form-check-label w-100">
+                                                <i class="bi bi-calendar-week display-4 text-warning d-block mb-2"></i>
+                                                <h6>Weekly</h6>
+                                                <p class="text-muted small">7 days unlimited</p>
+                                                <h5 class="text-warning">
+                                                    <input type="number" step="0.01" name="weekly_price" 
+                                                           class="form-control form-control-sm text-center border-0" 
+                                                           value="{{ config.get_value('weekly_subscription_price', '25.00') }}"
+                                                           style="background: transparent; font-size: 1.25rem; font-weight: 500;">
+                                                </h5>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Monthly Subscription -->
+                                <div class="col-md-4">
+                                    <div class="card border-success h-100">
+                                        <div class="card-body text-center">
+                                            <input type="radio" class="form-check-input" name="subscription_type" 
+                                                   value="monthly" id="sub_monthly" 
+                                                   {{ 'checked' if customer.subscription_type == 'monthly' }}>
+                                            <label for="sub_monthly" class="form-check-label w-100">
+                                                <i class="bi bi-calendar-month display-4 text-success d-block mb-2"></i>
+                                                <h6>Monthly</h6>
+                                                <p class="text-muted small">30 days unlimited</p>
+                                                <h5 class="text-success">
+                                                    <input type="number" step="0.01" name="monthly_price" 
+                                                           class="form-control form-control-sm text-center border-0" 
+                                                           value="{{ config.get_value('monthly_subscription_price', '90.00') }}"
+                                                           style="background: transparent; font-size: 1.25rem; font-weight: 500;">
+                                                </h5>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Payment Method -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="payment_method" class="form-label">Payment Method</label>
+                            <select class="form-select" id="payment_method" name="payment_method">
+                                <option value="cash">Cash</option>
+                                <option value="card">Credit/Debit Card</option>
+                                <option value="digital">Digital Payment</option>
+                                <option value="account">Account Credit</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('customers.view_customer', id=customer.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Update Subscription
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Subscription History -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6><i class="bi bi-clock-history"></i> Subscription History</h6>
+            </div>
+            <div class="card-body">
+                {% if customer.subscription_payments %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Period</th>
+                                    <th>Amount</th>
+                                    <th>Payment</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in customer.subscription_payments.order_by('created_at desc').limit(10) %}
+                                <tr>
+                                    <td>{{ payment.subscription_type.title() }}</td>
+                                    <td>
+                                        {{ payment.start_date.strftime('%m/%d') }} - 
+                                        {{ payment.end_date.strftime('%m/%d/%Y') }}
+                                    </td>
+                                    <td>{{ payment.amount | currency }}</td>
+                                    <td>{{ payment.payment_method.title() }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if payment.payment_status == 'paid' else 'warning' }}">
+                                            {{ payment.payment_status.title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-receipt text-muted display-4"></i>
+                        <p class="text-muted mt-2">No subscription history</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update price displays when radio buttons change
+document.querySelectorAll('input[name="subscription_type"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        // Update visual feedback
+        document.querySelectorAll('.card').forEach(card => {
+            card.classList.remove('border-primary');
+        });
+        
+        if (this.checked) {
+            this.closest('.card').classList.add('border-primary');
+        }
+    });
+});
+
+// Auto-format currency inputs
+document.querySelectorAll('input[name$="_price"]').forEach(input => {
+    input.addEventListener('blur', function() {
+        const value = parseFloat(this.value);
+        if (!isNaN(value)) {
+            this.value = value.toFixed(2);
+        }
+    });
+});
+
+// Initialize selected subscription style
+document.addEventListener('DOMContentLoaded', function() {
+    const checked = document.querySelector('input[name="subscription_type"]:checked');
+    if (checked) {
+        checked.closest('.card').classList.add('border-primary');
+    }
+});
+</script>
+{% endblock %}

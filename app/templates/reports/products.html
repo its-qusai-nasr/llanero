@@ -1,0 +1,601 @@
+{% extends "base.html" %}
+
+{% block title %}Product Analytics - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.product-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 1px solid #e5e7eb;
+}
+
+.product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 20, 60, 0.15);
+    border-color: var(--primary-color);
+}
+
+.metric-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 15px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: bold;
+}
+
+.product-rank {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+.performance-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+}
+
+.performance-high { background-color: #059669; }
+.performance-medium { background-color: #D97706; }
+.performance-low { background-color: #DC2626; }
+
+.chart-container {
+    position: relative;
+    height: 350px;
+    margin: 20px 0;
+}
+
+@media (max-width: 768px) {
+    .chart-container {
+        height: 250px;
+    }
+    
+    .product-card {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-bar-chart-line"></i> Product Analytics</h1>
+            <div>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-primary active" onclick="switchTimeframe('week')">This Week</button>
+                    <button class="btn btn-outline-primary" onclick="switchTimeframe('month')">This Month</button>
+                    <button class="btn btn-outline-primary" onclick="switchTimeframe('quarter')">Quarter</button>
+                    <button class="btn btn-outline-primary" onclick="switchTimeframe('year')">Year</button>
+                </div>
+                <button class="btn btn-success ms-2" onclick="exportProductData()">
+                    <i class="bi bi-download"></i> Export Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Performance Overview -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-trophy text-primary display-6"></i>
+                <h3 class="text-primary mt-2">{{ best_seller.name if best_seller else 'N/A' }}</h3>
+                <h6 class="text-muted">Best Seller</h6>
+                <small class="text-muted">{{ best_seller.quantity_sold if best_seller else '0' }} units sold</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-success display-6"></i>
+                <h3 class="text-success mt-2">{{ top_revenue_product.name if top_revenue_product else 'N/A' }}</h3>
+                <h6 class="text-muted">Top Revenue</h6>
+                <small class="text-muted">{{ top_revenue_product.revenue | currency if top_revenue_product else '$0.00' }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up text-info display-6"></i>
+                <h3 class="text-info mt-2">{{ fastest_growing.name if fastest_growing else 'N/A' }}</h3>
+                <h6 class="text-muted">Fastest Growing</h6>
+                <small class="text-muted">+{{ fastest_growing.growth_rate if fastest_growing else '0' }}% growth</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-percent text-warning display-6"></i>
+                <h3 class="text-warning mt-2">{{ highest_margin.name if highest_margin else 'N/A' }}</h3>
+                <h6 class="text-muted">Best Margin</h6>
+                <small class="text-muted">{{ highest_margin.margin if highest_margin else '0' }}% profit</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Analytics Charts -->
+<div class="row mb-4">
+    <!-- Sales Trend -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-graph-up"></i> Sales Trend</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="changeChartView('quantity')">Quantity</button>
+                    <button class="btn btn-outline-secondary" onclick="changeChartView('revenue')">Revenue</button>
+                    <button class="btn btn-outline-secondary" onclick="changeChartView('profit')">Profit</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Category Distribution -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-pie-chart"></i> Sales by Category</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                
+                <!-- Category Breakdown -->
+                <div class="mt-3">
+                    {% for category in category_breakdown %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>
+                            {% if category.name == 'Beverages' %}
+                                <i class="bi bi-cup-straw text-info"></i>
+                            {% elif category.name == 'Snacks' %}
+                                <i class="bi bi-cookie text-warning"></i>
+                            {% else %}
+                                <i class="bi bi-box text-secondary"></i>
+                            {% endif %}
+                            {{ category.name }}
+                        </span>
+                        <div class="text-end">
+                            <strong>{{ category.revenue | currency }}</strong>
+                            <br><small class="text-muted">{{ category.percentage }}%</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Products Grid -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-award"></i> Top Performing Products</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="sortProducts('quantity')">By Quantity</button>
+                    <button class="btn btn-outline-secondary" onclick="sortProducts('revenue')">By Revenue</button>
+                    <button class="btn btn-outline-secondary" onclick="sortProducts('margin')">By Margin</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row" id="top-products-grid">
+                    {% for product in top_products[:12] %}
+                    <div class="col-md-2 col-sm-4 col-6 mb-3">
+                        <div class="product-card card h-100 position-relative" onclick="showProductDetails({{ product.id }})">
+                            <div class="metric-badge">#{{ loop.index }}</div>
+                            <div class="card-body text-center p-3">
+                                <!-- Product Icon -->
+                                {% if product.category %}
+                                    {% if product.category.name == 'Beverages' %}
+                                        <i class="bi bi-cup-straw text-info display-4"></i>
+                                    {% elif product.category.name == 'Snacks' %}
+                                        <i class="bi bi-cookie text-warning display-4"></i>
+                                    {% else %}
+                                        <i class="bi bi-box text-secondary display-4"></i>
+                                    {% endif %}
+                                {% else %}
+                                    <i class="bi bi-box text-secondary display-4"></i>
+                                {% endif %}
+                                
+                                <h6 class="mt-2 mb-1">{{ product.name }}</h6>
+                                <small class="text-muted">{{ product.price | currency }}</small>
+                                
+                                <!-- Performance Metrics -->
+                                <div class="mt-3">
+                                    <div class="d-flex justify-content-between">
+                                        <small>Sold:</small>
+                                        <small><strong>{{ product.quantity_sold }}</strong></small>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <small>Revenue:</small>
+                                        <small><strong>{{ product.revenue | currency }}</strong></small>
+                                    </div>
+                                    {% if product.margin %}
+                                    <div class="d-flex justify-content-between">
+                                        <small>Margin:</small>
+                                        <small><strong class="text-success">{{ product.margin }}%</strong></small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Performance Indicator -->
+                                <div class="mt-2">
+                                    {% if product.performance_score >= 80 %}
+                                        <span class="performance-indicator performance-high"></span>
+                                        <small class="text-success">High Performer</small>
+                                    {% elif product.performance_score >= 50 %}
+                                        <span class="performance-indicator performance-medium"></span>
+                                        <small class="text-warning">Average</small>
+                                    {% else %}
+                                        <span class="performance-indicator performance-low"></span>
+                                        <small class="text-danger">Underperforming</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Performance Analysis -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-table"></i> Detailed Product Analysis</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Rank</th>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Units Sold</th>
+                                <th>Revenue</th>
+                                <th>Profit</th>
+                                <th>Margin</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in detailed_products %}
+                            <tr onclick="showProductDetails({{ product.id }})" style="cursor: pointer;">
+                                <td>
+                                    <div class="product-rank">{{ loop.index }}</div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if product.category %}
+                                            {% if product.category.name == 'Beverages' %}
+                                                <i class="bi bi-cup-straw text-info me-2"></i>
+                                            {% elif product.category.name == 'Snacks' %}
+                                                <i class="bi bi-cookie text-warning me-2"></i>
+                                            {% else %}
+                                                <i class="bi bi-box text-secondary me-2"></i>
+                                            {% endif %}
+                                        {% else %}
+                                            <i class="bi bi-box text-secondary me-2"></i>
+                                        {% endif %}
+                                        
+                                        <div>
+                                            <strong>{{ product.name }}</strong>
+                                            <br><small class="text-muted">{{ product.price | currency }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if product.category %}
+                                        <span class="badge bg-secondary">{{ product.category.name }}</span>
+                                    {% else %}
+                                        <span class="text-muted">Uncategorized</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ product.quantity_sold }}</strong>
+                                    {% if product.quantity_change %}
+                                        <br><small class="text-{{ 'success' if product.quantity_change > 0 else 'danger' }}">
+                                            {{ '+' if product.quantity_change > 0 else '' }}{{ product.quantity_change }}%
+                                        </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong class="text-primary">{{ product.revenue | currency }}</strong>
+                                    {% if product.revenue_change %}
+                                        <br><small class="text-{{ 'success' if product.revenue_change > 0 else 'danger' }}">
+                                            {{ '+' if product.revenue_change > 0 else '' }}{{ product.revenue_change }}%
+                                        </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if product.profit %}
+                                        <strong class="text-success">{{ product.profit | currency }}</strong>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if product.margin %}
+                                        <span class="badge bg-{{ 'success' if product.margin > 50 else 'warning' if product.margin > 20 else 'danger' }}">
+                                            {{ product.margin }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if product.performance_score >= 80 %}
+                                            <span class="performance-indicator performance-high"></span>
+                                            <span class="text-success">{{ product.performance_score }}</span>
+                                        {% elif product.performance_score >= 50 %}
+                                            <span class="performance-indicator performance-medium"></span>
+                                            <span class="text-warning">{{ product.performance_score }}</span>
+                                        {% else %}
+                                            <span class="performance-indicator performance-low"></span>
+                                            <span class="text-danger">{{ product.performance_score }}</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product Insights -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-lightbulb"></i> Product Insights</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-arrow-up-circle"></i> Trending Up</h6>
+                    <ul class="mb-0">
+                        {% for product in trending_up[:3] %}
+                        <li>{{ product.name }} (+{{ product.growth_rate }}%)</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-arrow-down-circle"></i> Needs Attention</h6>
+                    <ul class="mb-0">
+                        {% for product in underperforming[:3] %}
+                        <li>{{ product.name }} ({{ product.performance_issue }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-star"></i> Recommendations</h6>
+                    <ul class="mb-0">
+                        {% for recommendation in recommendations %}
+                        <li>{{ recommendation }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="alert alert-secondary">
+                    <h6><i class="bi bi-graph-up"></i> Market Opportunities</h6>
+                    <ul class="mb-0">
+                        <li>{{ peak_hour_opportunity }}</li>
+                        <li>{{ seasonal_opportunity }}</li>
+                        <li>{{ bundle_opportunity }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Detail Modal -->
+<div class="modal fade" id="productDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-graph-up"></i> Product Performance Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="product-detail-content">
+                <!-- Content will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Chart colors
+const chartColors = {
+    primary: '#DC143C',
+    secondary: '#B91C1C',
+    success: '#059669',
+    info: '#0284C7',
+    warning: '#D97706'
+};
+
+// Sales Trend Chart
+const salesTrendCtx = document.getElementById('salesTrendChart').getContext('2d');
+let currentChartView = 'quantity';
+
+const salesTrendChart = new Chart(salesTrendCtx, {
+    type: 'line',
+    data: {
+        labels: {{ sales_trend_labels | tojson }},
+        datasets: [
+            {% for product in top_trending_products %}
+            {
+                label: '{{ product.name }}',
+                data: {{ product.sales_data | tojson }},
+                borderColor: chartColors[Object.keys(chartColors)[{{ loop.index0 % 5 }}]],
+                backgroundColor: chartColors[Object.keys(chartColors)[{{ loop.index0 % 5 }}]] + '20',
+                borderWidth: 2,
+                fill: false,
+                tension: 0.4
+            }{{ ',' if not loop.last }}
+            {% endfor %}
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Category Distribution Chart
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+const categoryChart = new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ category_labels | tojson }},
+        datasets: [{
+            data: {{ category_data | tojson }},
+            backgroundColor: [
+                chartColors.primary,
+                chartColors.success,
+                chartColors.info,
+                chartColors.warning,
+                chartColors.secondary
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+function switchTimeframe(timeframe) {
+    // Update charts and data based on timeframe
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    fetch(`/reports/products/data?timeframe=${timeframe}`)
+        .then(response => response.json())
+        .then(data => {
+            updateChartsAndData(data);
+        });
+}
+
+function changeChartView(view) {
+    // Switch between quantity, revenue, and profit views
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    currentChartView = view;
+    
+    fetch(`/reports/products/chart-data?view=${view}`)
+        .then(response => response.json())
+        .then(data => {
+            salesTrendChart.data.datasets = data.datasets;
+            salesTrendChart.update();
+        });
+}
+
+function sortProducts(sortBy) {
+    // Sort product grid by different metrics
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    fetch(`/reports/products/sort?by=${sortBy}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('top-products-grid').innerHTML = data.html;
+        });
+}
+
+function showProductDetails(productId) {
+    // Show detailed analytics for specific product
+    fetch(`/reports/products/${productId}/details`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('product-detail-content').innerHTML = data.html;
+            new bootstrap.Modal(document.getElementById('productDetailModal')).show();
+        });
+}
+
+function updateChartsAndData(data) {
+    // Update all charts and metrics with new data
+    salesTrendChart.data.labels = data.sales_trend_labels;
+    salesTrendChart.data.datasets = data.sales_trend_datasets;
+    salesTrendChart.update();
+    
+    categoryChart.data.labels = data.category_labels;
+    categoryChart.data.datasets[0].data = data.category_data;
+    categoryChart.update();
+    
+    // Update metrics and grid
+    // Implementation would update DOM elements with new data
+}
+
+function exportProductData() {
+    const params = new URLSearchParams();
+    params.set('export', 'csv');
+    params.set('timeframe', document.querySelector('.btn-group .btn.active').textContent.toLowerCase());
+    
+    window.location.href = `/reports/products/export?${params.toString()}`;
+}
+</script>
+{% endblock %}

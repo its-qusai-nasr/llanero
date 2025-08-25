@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Active Sessions - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-clock"></i> Active Sessions</h1>
+            <div>
+                <a href="{{ url_for('sessions.checkin') }}" class="btn btn-success">
+                    <i class="bi bi-box-arrow-in-right"></i> New Check-in
+                </a>
+                <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-list"></i> All Sessions
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-people text-success display-6"></i>
+                <h6 class="mt-2">Active Sessions</h6>
+                <h4 class="text-success">{{ sessions | length }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-star text-warning display-6"></i>
+                <h6 class="mt-2">Subscribers</h6>
+                <h4 class="text-warning">
+                    {{ sessions | selectattr('subscription_active', 'equalto', true) | list | length }}
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-clock text-info display-6"></i>
+                <h6 class="mt-2">Total Hours</h6>
+                <h4 class="text-info">
+                    {{ (sessions | sum(attribute='duration_hours')) | round(1) }}h
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-primary display-6"></i>
+                <h6 class="mt-2">Est. Revenue</h6>
+                <h4 class="text-primary">
+                    {% set total_revenue = 0 %}
+                    {% for session in sessions %}
+                        {% set total_revenue = total_revenue + (session.calculate_charges() if not session.subscription_active else 0) %}
+                    {% endfor %}
+                    {{ total_revenue | currency }}
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Active Sessions Table -->
+{% if sessions %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-table"></i> Current Active Sessions</h6>
+                <button class="btn btn-sm btn-outline-primary" onclick="refreshPage()">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Check-in Time</th>
+                                <th>Duration</th>
+                                <th>Type</th>
+                                <th>Current Charges</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for session in sessions %}
+                            <tr>
+                                <td>
+                                    <strong>{{ session.customer.full_name }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ session.customer.mobile_number }}</small>
+                                </td>
+                                <td>
+                                    <span class="d-block">{{ session.check_in_time.strftime('%I:%M %p') }}</span>
+                                    <small class="text-muted">{{ session.check_in_time.strftime('%m/%d/%Y') }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info fs-6">{{ session.duration_hours }}h</span>
+                                    <br>
+                                    <small class="text-muted" id="duration-{{ session.id }}">
+                                        <!-- Will be updated by JavaScript -->
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if session.subscription_active %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-star"></i> Subscriber
+                                        </span>
+                                        <br>
+                                        <small class="text-success">Free time</small>
+                                    {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-clock"></i> Hourly
+                                        </span>
+                                        <br>
+                                        <small class="text-warning">{{ session.hourly_rate | currency }}/hour</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if session.subscription_active %}
+                                        <h6 class="text-success mb-0">Free</h6>
+                                        <small class="text-muted">Subscription active</small>
+                                    {% else %}
+                                        <h6 class="text-warning mb-0" id="charges-{{ session.id }}">
+                                            {{ session.calculate_charges() | currency }}
+                                        </h6>
+                                        <small class="text-muted">Hourly charges</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('sessions.view_session', id=session.id) }}" 
+                                           class="btn btn-outline-primary" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('orders.create_order', session_id=session.id) }}" 
+                                           class="btn btn-outline-info" title="Add Order">
+                                            <i class="bi bi-cart-plus"></i>
+                                        </a>
+                                        <a href="{{ url_for('sessions.checkout', id=session.id) }}" 
+                                           class="btn btn-outline-danger" title="Check Out">
+                                            <i class="bi bi-box-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6><i class="bi bi-lightning"></i> Bulk Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <button class="btn btn-outline-primary w-100" onclick="selectAll()">
+                            <i class="bi bi-check-all"></i> Select All Sessions
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button class="btn btn-outline-warning w-100" onclick="bulkCheckout()" disabled id="bulk-checkout-btn">
+                            <i class="bi bi-box-arrow-right"></i> Bulk Check-out
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i> 
+                        Select multiple sessions to perform bulk operations
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Active Sessions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-clock text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">No Active Sessions</h4>
+                <p class="text-muted">All customers are currently checked out</p>
+                <div class="mt-4">
+                    <a href="{{ url_for('sessions.checkin') }}" class="btn btn-success btn-lg me-3">
+                        <i class="bi bi-box-arrow-in-right"></i> Check-in Customer
+                    </a>
+                    <a href="{{ url_for('customers.add_customer') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-person-plus"></i> Add New Customer
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh every 30 seconds
+setInterval(refreshTimers, 30000);
+
+function refreshTimers() {
+    {% for session in sessions %}
+    updateSessionTimer({{ session.id }}, '{{ session.check_in_time.isoformat() }}', {{ session.hourly_rate or 0 }}, {{ 'true' if session.subscription_active else 'false' }});
+    {% endfor %}
+}
+
+function updateSessionTimer(sessionId, checkinTime, hourlyRate, isSubscriber) {
+    const checkinDate = new Date(checkinTime);
+    const now = new Date();
+    const diffMs = now - checkinDate;
+    const hours = diffMs / (1000 * 60 * 60);
+    
+    // Update duration display
+    const durationElement = document.getElementById(`duration-${sessionId}`);
+    if (durationElement) {
+        const minutes = Math.floor((hours % 1) * 60);
+        durationElement.textContent = `${Math.floor(hours)}h ${minutes}m`;
+    }
+    
+    // Update charges for non-subscribers
+    if (!isSubscriber) {
+        const chargesElement = document.getElementById(`charges-${sessionId}`);
+        if (chargesElement) {
+            const charges = hours * hourlyRate;
+            chargesElement.textContent = `$${charges.toFixed(2)}`;
+        }
+    }
+}
+
+function refreshPage() {
+    window.location.reload();
+}
+
+// Bulk operations
+let selectedSessions = new Set();
+
+function selectAll() {
+    const checkboxes = document.querySelectorAll('.session-checkbox');
+    const selectAllBtn = document.querySelector('button[onclick="selectAll()"]');
+    
+    if (selectedSessions.size === 0) {
+        // Select all
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = true;
+            selectedSessions.add(checkbox.value);
+        });
+        selectAllBtn.innerHTML = '<i class="bi bi-x-square"></i> Deselect All';
+    } else {
+        // Deselect all
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = false;
+        });
+        selectedSessions.clear();
+        selectAllBtn.innerHTML = '<i class="bi bi-check-all"></i> Select All Sessions';
+    }
+    
+    updateBulkActions();
+}
+
+function updateBulkActions() {
+    const bulkBtn = document.getElementById('bulk-checkout-btn');
+    bulkBtn.disabled = selectedSessions.size === 0;
+    bulkBtn.textContent = selectedSessions.size > 0 ? 
+        `Check-out ${selectedSessions.size} Sessions` : 
+        'Bulk Check-out';
+}
+
+function bulkCheckout() {
+    if (selectedSessions.size === 0) return;
+    
+    if (confirm(`Are you sure you want to check out ${selectedSessions.size} sessions?`)) {
+        // In a real implementation, this would make an API call
+        console.log('Bulk checkout:', Array.from(selectedSessions));
+        
+        // For now, just reload the page
+        window.location.reload();
+    }
+}
+
+// Initialize timers on page load
+document.addEventListener('DOMContentLoaded', function() {
+    refreshTimers();
+});
+
+// Show notification for long sessions
+{% for session in sessions %}
+    {% if session.duration_hours > 8 %}
+        LlaneroApp.showNotification(
+            'Long session alert: {{ session.customer.full_name }} has been here for {{ session.duration_hours }}+ hours',
+            'warning'
+        );
+    {% endif %}
+{% endfor %}
+</script>
+{% endblock %}

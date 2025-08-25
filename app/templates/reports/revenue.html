@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Revenue Reports - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.revenue-chart {
+    position: relative;
+    height: 400px;
+    margin: 20px 0;
+}
+
+.comparison-card {
+    border-left: 4px solid var(--primary-color);
+    background: var(--light-bg);
+}
+
+.growth-positive {
+    color: #059669;
+}
+
+.growth-negative {
+    color: #DC2626;
+}
+
+.revenue-breakdown {
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    border: 1px solid #e5e7eb;
+}
+
+@media (max-width: 768px) {
+    .revenue-chart {
+        height: 300px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-graph-up"></i> Revenue Reports</h1>
+            <div>
+                <button class="btn btn-outline-success" onclick="exportReport()">
+                    <i class="bi bi-download"></i> Export Data
+                </button>
+                <button class="btn btn-outline-primary" onclick="printReport()">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+                <a href="{{ url_for('reports.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Range Selector -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-2">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" 
+                               value="{{ start_date or today.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" 
+                               value="{{ end_date or today.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="group_by" class="form-label">Group By</label>
+                        <select class="form-select" id="group_by" name="group_by">
+                            <option value="day" {{ 'selected' if group_by == 'day' }}>Daily</option>
+                            <option value="week" {{ 'selected' if group_by == 'week' }}>Weekly</option>
+                            <option value="month" {{ 'selected' if group_by == 'month' }}>Monthly</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Update Report
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="btn-group w-100" role="group">
+                            <a href="?period=today" class="btn btn-outline-secondary">Today</a>
+                            <a href="?period=week" class="btn btn-outline-secondary">This Week</a>
+                            <a href="?period=month" class="btn btn-outline-secondary">This Month</a>
+                            <a href="?period=year" class="btn btn-outline-secondary">This Year</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-primary display-6"></i>
+                <h3 class="text-primary mt-2">{{ total_revenue | currency }}</h3>
+                <h6 class="text-muted">Total Revenue</h6>
+                <small class="growth-{{ 'positive' if revenue_growth >= 0 else 'negative' }}">
+                    <i class="bi bi-arrow-{{ 'up' if revenue_growth >= 0 else 'down' }}"></i> 
+                    {{ revenue_growth | abs | round(1) }}% vs previous period
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-cash text-success display-6"></i>
+                <h3 class="text-success mt-2">{{ cash_revenue | currency }}</h3>
+                <h6 class="text-muted">Cash Revenue</h6>
+                <small class="text-muted">{{ (cash_revenue / total_revenue * 100) | round(1) }}% of total</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-credit-card text-info display-6"></i>
+                <h3 class="text-info mt-2">{{ card_revenue | currency }}</h3>
+                <h6 class="text-muted">Card Revenue</h6>
+                <small class="text-muted">{{ (card_revenue / total_revenue * 100) | round(1) }}% of total</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up text-warning display-6"></i>
+                <h3 class="text-warning mt-2">{{ avg_daily_revenue | currency }}</h3>
+                <h6 class="text-muted">Avg Daily Revenue</h6>
+                <small class="text-muted">Based on {{ total_days }} days</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-bar-chart"></i> Revenue Trend</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="toggleChartType('line')">Line</button>
+                    <button class="btn btn-outline-secondary" onclick="toggleChartType('bar')">Bar</button>
+                    <button class="btn btn-outline-secondary" onclick="toggleChartType('area')">Area</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="revenue-chart">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Breakdown -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-pie-chart"></i> Revenue Sources</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="revenue-breakdown">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span><i class="bi bi-clock text-primary"></i> Time Charges</span>
+                                <strong class="text-primary">{{ time_revenue | currency }}</strong>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-primary" style="width: {{ (time_revenue / total_revenue * 100) | round }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ (time_revenue / total_revenue * 100) | round(1) }}% of total revenue</small>
+                        </div>
+                        
+                        <div class="revenue-breakdown">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span><i class="bi bi-bag text-success"></i> Product Sales</span>
+                                <strong class="text-success">{{ product_revenue | currency }}</strong>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-success" style="width: {{ (product_revenue / total_revenue * 100) | round }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ (product_revenue / total_revenue * 100) | round(1) }}% of total revenue</small>
+                        </div>
+                        
+                        <div class="revenue-breakdown">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span><i class="bi bi-star text-warning"></i> Subscriptions</span>
+                                <strong class="text-warning">{{ subscription_revenue | currency }}</strong>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-warning" style="width: {{ (subscription_revenue / total_revenue * 100) | round }}%"></div>
+                            </div>
+                            <small class="text-muted">{{ (subscription_revenue / total_revenue * 100) | round(1) }}% of total revenue</small>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <canvas id="revenueSourceChart" style="height: 300px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Key Insights -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-lightbulb"></i> Key Insights</h6>
+            </div>
+            <div class="card-body">
+                <div class="comparison-card mb-3 p-3">
+                    <h6 class="text-primary">Peak Revenue Day</h6>
+                    <p class="mb-1"><strong>{{ peak_day.date.strftime('%A, %B %d') }}</strong></p>
+                    <p class="mb-0 text-muted">{{ peak_day.revenue | currency }} earned</p>
+                </div>
+                
+                <div class="comparison-card mb-3 p-3">
+                    <h6 class="text-success">Best Hour</h6>
+                    <p class="mb-1"><strong>{{ best_hour }}:00 - {{ best_hour + 1 }}:00</strong></p>
+                    <p class="mb-0 text-muted">{{ best_hour_revenue | currency }} avg per hour</p>
+                </div>
+                
+                <div class="comparison-card mb-3 p-3">
+                    <h6 class="text-info">Growth Trend</h6>
+                    <p class="mb-1">
+                        <strong class="growth-{{ 'positive' if monthly_growth >= 0 else 'negative' }}">
+                            {{ monthly_growth | round(1) }}%
+                        </strong>
+                    </p>
+                    <p class="mb-0 text-muted">Month over month</p>
+                </div>
+                
+                <div class="comparison-card p-3">
+                    <h6 class="text-warning">Forecast</h6>
+                    <p class="mb-1"><strong>{{ forecasted_revenue | currency }}</strong></p>
+                    <p class="mb-0 text-muted">Expected next period</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Revenue Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-table"></i> Detailed Revenue Data</h6>
+                <button class="btn btn-sm btn-outline-primary" onclick="toggleTableView()">
+                    <i class="bi bi-list"></i> Toggle View
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="revenueTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{{ 'Date' if group_by == 'day' else 'Week' if group_by == 'week' else 'Month' }}</th>
+                                <th>Time Revenue</th>
+                                <th>Product Revenue</th>
+                                <th>Subscription Revenue</th>
+                                <th>Total Revenue</th>
+                                <th>Customers</th>
+                                <th>Avg per Customer</th>
+                                <th>Growth</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in revenue_data %}
+                            <tr>
+                                <td>
+                                    <strong>{{ row.period_display }}</strong>
+                                    {% if group_by == 'day' %}
+                                        <br><small class="text-muted">{{ row.date.strftime('%A') }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ row.time_revenue | currency }}</td>
+                                <td>{{ row.product_revenue | currency }}</td>
+                                <td>{{ row.subscription_revenue | currency }}</td>
+                                <td><strong class="text-primary">{{ row.total_revenue | currency }}</strong></td>
+                                <td>{{ row.customer_count }}</td>
+                                <td>{{ row.avg_per_customer | currency }}</td>
+                                <td>
+                                    {% if row.growth_rate is defined %}
+                                        <span class="growth-{{ 'positive' if row.growth_rate >= 0 else 'negative' }}">
+                                            <i class="bi bi-arrow-{{ 'up' if row.growth_rate >= 0 else 'down' }}"></i>
+                                            {{ row.growth_rate | abs | round(1) }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <th>Total</th>
+                                <th>{{ time_revenue | currency }}</th>
+                                <th>{{ product_revenue | currency }}</th>
+                                <th>{{ subscription_revenue | currency }}</th>
+                                <th><strong>{{ total_revenue | currency }}</strong></th>
+                                <th>{{ total_customers }}</th>
+                                <th>{{ (total_revenue / total_customers) | currency if total_customers > 0 else '$0.00' }}</th>
+                                <th>-</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Chart colors
+const chartColors = {
+    primary: '#DC143C',
+    secondary: '#B91C1C',
+    success: '#059669',
+    info: '#0284C7',
+    warning: '#D97706'
+};
+
+// Revenue trend chart
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+let revenueChart = new Chart(revenueCtx, {
+    type: 'line',
+    data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{
+            label: 'Total Revenue',
+            data: {{ chart_data | tojson }},
+            borderColor: chartColors.primary,
+            backgroundColor: chartColors.primary + '20',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Time Revenue',
+            data: {{ time_chart_data | tojson }},
+            borderColor: chartColors.info,
+            backgroundColor: chartColors.info + '20',
+            borderWidth: 2,
+            fill: false,
+            tension: 0.4
+        }, {
+            label: 'Product Revenue',
+            data: {{ product_chart_data | tojson }},
+            borderColor: chartColors.success,
+            backgroundColor: chartColors.success + '20',
+            borderWidth: 2,
+            fill: false,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toFixed(2);
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Revenue source pie chart
+const sourceCtx = document.getElementById('revenueSourceChart').getContext('2d');
+const revenueSourceChart = new Chart(sourceCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Time Charges', 'Product Sales', 'Subscriptions'],
+        datasets: [{
+            data: [{{ time_revenue }}, {{ product_revenue }}, {{ subscription_revenue }}],
+            backgroundColor: [
+                chartColors.primary,
+                chartColors.success,
+                chartColors.warning
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+function toggleChartType(type) {
+    // Update chart type
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    revenueChart.config.type = type;
+    if (type === 'area') {
+        revenueChart.config.type = 'line';
+        revenueChart.data.datasets.forEach(dataset => {
+            dataset.fill = true;
+        });
+    }
+    revenueChart.update();
+}
+
+function exportReport() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'csv');
+    window.location.href = window.location.pathname + '?' + params.toString();
+}
+
+function printReport() {
+    window.print();
+}
+
+function toggleTableView() {
+    const table = document.getElementById('revenueTable');
+    // Toggle between detailed and summary view
+    // Implementation depends on requirements
+}
+
+// Auto-submit date changes
+document.getElementById('start_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('end_date').value) {
+        this.form.submit();
+    }
+});
+
+document.getElementById('end_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('start_date').value) {
+        this.form.submit();
+    }
+});
+
+document.getElementById('group_by').addEventListener('change', function() {
+    this.form.submit();
+});
+</script>
+
+<!-- Print styles -->
+<style media="print">
+    .btn, .card-header, nav, footer {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+    }
+    
+    .revenue-chart {
+        height: 300px !important;
+    }
+    
+    body {
+        background: white !important;
+    }
+</style>
+{% endblock %}

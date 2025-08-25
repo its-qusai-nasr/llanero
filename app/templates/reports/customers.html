@@ -1,0 +1,671 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Analytics - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.customer-metric {
+    background: var(--light-bg);
+    border-left: 4px solid var(--primary-color);
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.customer-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.loyalty-badge {
+    position: relative;
+    display: inline-block;
+}
+
+.loyalty-level {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: var(--warning-color);
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.trend-indicator {
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 20px 0;
+}
+
+@media (max-width: 768px) {
+    .customer-avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 1rem;
+    }
+    
+    .chart-container {
+        height: 250px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-people"></i> Customer Analytics</h1>
+            <div>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-primary active" onclick="switchView('overview')">Overview</button>
+                    <button class="btn btn-outline-primary" onclick="switchView('segments')">Segments</button>
+                    <button class="btn btn-outline-primary" onclick="switchView('behavior')">Behavior</button>
+                </div>
+                <button class="btn btn-success ms-2" onclick="exportCustomerData()">
+                    <i class="bi bi-download"></i> Export
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Overview Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-people text-primary display-6"></i>
+                <h3 class="text-primary mt-2">{{ total_customers }}</h3>
+                <h6 class="text-muted">Total Customers</h6>
+                <small class="trend-indicator text-success">
+                    <i class="bi bi-arrow-up"></i> +{{ new_customers_this_month }} this month
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-star text-success display-6"></i>
+                <h3 class="text-success mt-2">{{ active_subscribers }}</h3>
+                <h6 class="text-muted">Active Subscribers</h6>
+                <small class="trend-indicator text-success">
+                    {{ (active_subscribers / total_customers * 100) | round(1) }}% of customers
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-arrow-repeat text-info display-6"></i>
+                <h3 class="text-info mt-2">{{ repeat_customers }}%</h3>
+                <h6 class="text-muted">Return Rate</h6>
+                <small class="trend-indicator text-info">
+                    Customers with 2+ visits
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-warning display-6"></i>
+                <h3 class="text-warning mt-2">{{ avg_customer_value | currency }}</h3>
+                <h6 class="text-muted">Avg Lifetime Value</h6>
+                <small class="trend-indicator text-warning">
+                    Per customer spend
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Segments & Charts -->
+<div class="row mb-4">
+    <!-- Customer Segmentation -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-pie-chart"></i> Customer Segmentation</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="changeSegment('type')">By Type</button>
+                    <button class="btn btn-outline-secondary" onclick="changeSegment('value')">By Value</button>
+                    <button class="btn btn-outline-secondary" onclick="changeSegment('frequency')">By Frequency</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="customerSegmentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Customer Insights -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-lightbulb"></i> Customer Insights</h6>
+            </div>
+            <div class="card-body">
+                <div class="customer-metric">
+                    <div class="d-flex justify-content-between">
+                        <span>Peak Registration Day</span>
+                        <strong>{{ peak_registration_day }}</strong>
+                    </div>
+                    <small class="text-muted">{{ peak_registrations }} customers joined</small>
+                </div>
+                
+                <div class="customer-metric">
+                    <div class="d-flex justify-content-between">
+                        <span>Avg Session Duration</span>
+                        <strong>{{ avg_session_duration }}h</strong>
+                    </div>
+                    <small class="text-muted">Across all customers</small>
+                </div>
+                
+                <div class="customer-metric">
+                    <div class="d-flex justify-content-between">
+                        <span>Subscriber Conversion</span>
+                        <strong>{{ subscriber_conversion_rate }}%</strong>
+                    </div>
+                    <small class="text-muted">From hourly to subscription</small>
+                </div>
+                
+                <div class="customer-metric">
+                    <div class="d-flex justify-content-between">
+                        <span>Churn Risk</span>
+                        <strong class="text-warning">{{ churn_risk_customers }}</strong>
+                    </div>
+                    <small class="text-muted">Customers haven't visited in 30+ days</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Growth & Activity -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-graph-up"></i> Customer Growth</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="customerGrowthChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-activity"></i> Customer Activity Heatmap</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="activityHeatmapChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Customers Lists -->
+<div class="row">
+    <!-- Top Spenders -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-trophy"></i> Top Spenders</h6>
+                <span class="badge bg-primary">This Month</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for customer in top_spenders[:10] %}
+                    <div class="list-group-item d-flex align-items-center">
+                        <div class="loyalty-badge me-3">
+                            <div class="customer-avatar">
+                                {{ customer.full_name[0].upper() }}
+                            </div>
+                            {% if customer.loyalty_level %}
+                                <div class="loyalty-level">{{ customer.loyalty_level }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ customer.full_name }}</strong>
+                                <span class="text-primary">{{ customer.monthly_spent | currency }}</span>
+                            </div>
+                            <small class="text-muted">
+                                {{ customer.monthly_hours }}h • 
+                                {% if customer.has_active_subscription %}
+                                    <span class="text-success">Subscriber</span>
+                                {% else %}
+                                    <span class="text-secondary">Hourly</span>
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Most Active -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-clock"></i> Most Active</h6>
+                <span class="badge bg-info">By Hours</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for customer in most_active[:10] %}
+                    <div class="list-group-item d-flex align-items-center">
+                        <div class="customer-avatar me-3">
+                            {{ customer.full_name[0].upper() }}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ customer.full_name }}</strong>
+                                <span class="text-info">{{ customer.total_hours }}h</span>
+                            </div>
+                            <small class="text-muted">
+                                {{ customer.total_sessions }} sessions • 
+                                Avg {{ customer.avg_session_duration }}h per visit
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Customers -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-person-plus"></i> Recent Customers</h6>
+                <span class="badge bg-success">New This Week</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for customer in recent_customers[:10] %}
+                    <div class="list-group-item d-flex align-items-center">
+                        <div class="customer-avatar me-3">
+                            {{ customer.full_name[0].upper() }}
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ customer.full_name }}</strong>
+                                <small class="text-muted">{{ customer.created_at | timeago }}</small>
+                            </div>
+                            <small class="text-muted">
+                                {% if customer.total_sessions > 0 %}
+                                    {{ customer.total_sessions }} visits • {{ customer.total_spent | currency }} spent
+                                {% else %}
+                                    <span class="text-warning">Not visited yet</span>
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Customer Analytics Table -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-table"></i> Customer Analytics Details</h6>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="toggleAnalyticsView()">
+                        <i class="bi bi-list"></i> Toggle View
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportCustomerAnalytics()">
+                        <i class="bi bi-download"></i> Export
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="customerAnalyticsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Customer</th>
+                                <th>Type</th>
+                                <th>Total Spent</th>
+                                <th>Total Hours</th>
+                                <th>Sessions</th>
+                                <th>Avg Session</th>
+                                <th>Last Visit</th>
+                                <th>Loyalty Score</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for customer in all_customers %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="customer-avatar me-2">
+                                            {{ customer.full_name[0].upper() }}
+                                        </div>
+                                        <div>
+                                            <strong>{{ customer.full_name }}</strong>
+                                            <br><small class="text-muted">{{ customer.mobile_number }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if customer.has_active_subscription %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-star"></i> {{ customer.subscription_type.title() }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">
+                                            <i class="bi bi-clock"></i> Hourly
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong class="text-primary">{{ customer.total_spent | currency }}</strong>
+                                    {% if customer.monthly_spent > 0 %}
+                                        <br><small class="text-muted">{{ customer.monthly_spent | currency }} this month</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ customer.total_hours }}h</span>
+                                    {% if customer.monthly_hours > 0 %}
+                                        <br><small class="text-muted">{{ customer.monthly_hours }}h this month</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ customer.total_sessions }}</td>
+                                <td>{{ customer.avg_session_duration }}h</td>
+                                <td>
+                                    {% if customer.last_visit %}
+                                        <span class="text-muted">{{ customer.last_visit | timeago }}</span>
+                                        {% if customer.days_since_last_visit > 30 %}
+                                            <br><span class="badge bg-warning">At Risk</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">Never</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                            <div class="progress-bar bg-warning" 
+                                                 style="width: {{ customer.loyalty_score }}%"></div>
+                                        </div>
+                                        <small>{{ customer.loyalty_score }}/100</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('customers.view_customer', id=customer.id) }}" 
+                                           class="btn btn-outline-primary" title="View Profile">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <button class="btn btn-outline-info" title="Send Message" 
+                                                onclick="sendMessage({{ customer.id }})">
+                                            <i class="bi bi-chat"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" title="Check-in" 
+                                                onclick="quickCheckin({{ customer.id }})">
+                                            <i class="bi bi-box-arrow-in-right"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Chart colors
+const chartColors = {
+    primary: '#DC143C',
+    secondary: '#B91C1C',
+    success: '#059669',
+    info: '#0284C7',
+    warning: '#D97706'
+};
+
+// Customer Segmentation Chart
+const segmentCtx = document.getElementById('customerSegmentChart').getContext('2d');
+let currentSegmentType = 'type';
+
+const customerSegmentChart = new Chart(segmentCtx, {
+    type: 'pie',
+    data: {
+        labels: {{ segment_labels | tojson }},
+        datasets: [{
+            data: {{ segment_data | tojson }},
+            backgroundColor: [
+                chartColors.primary,
+                chartColors.success,
+                chartColors.info,
+                chartColors.warning,
+                chartColors.secondary
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Customer Growth Chart
+const growthCtx = document.getElementById('customerGrowthChart').getContext('2d');
+const customerGrowthChart = new Chart(growthCtx, {
+    type: 'line',
+    data: {
+        labels: {{ growth_chart_labels | tojson }},
+        datasets: [{
+            label: 'New Customers',
+            data: {{ growth_chart_data | tojson }},
+            borderColor: chartColors.primary,
+            backgroundColor: chartColors.primary + '20',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Cumulative Total',
+            data: {{ cumulative_chart_data | tojson }},
+            borderColor: chartColors.info,
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            pointBackgroundColor: chartColors.info,
+            yAxisID: 'y1'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                position: 'left'
+            },
+            y1: {
+                type: 'linear',
+                position: 'right',
+                grid: {
+                    drawOnChartArea: false
+                }
+            }
+        }
+    }
+});
+
+// Activity Heatmap Chart
+const heatmapCtx = document.getElementById('activityHeatmapChart').getContext('2d');
+const activityHeatmapChart = new Chart(heatmapCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ heatmap_labels | tojson }},
+        datasets: [{
+            label: 'Customer Activity',
+            data: {{ heatmap_data | tojson }},
+            backgroundColor: function(context) {
+                const value = context.parsed.y;
+                const max = Math.max(...context.dataset.data);
+                const intensity = value / max;
+                return `rgba(220, 20, 60, ${0.2 + intensity * 0.8})`;
+            },
+            borderColor: chartColors.primary,
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+function changeSegment(type) {
+    // Update segment chart based on selection
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    currentSegmentType = type;
+    
+    fetch(`/reports/customer-segments?type=${type}`)
+        .then(response => response.json())
+        .then(data => {
+            customerSegmentChart.data.labels = data.labels;
+            customerSegmentChart.data.datasets[0].data = data.data;
+            customerSegmentChart.update();
+        });
+}
+
+function switchView(view) {
+    // Switch between different analytical views
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Implementation for different views
+    console.log('Switching to view:', view);
+}
+
+function exportCustomerData() {
+    window.location.href = '/reports/customers/export';
+}
+
+function exportCustomerAnalytics() {
+    const params = new URLSearchParams();
+    params.set('export', 'detailed');
+    window.location.href = `/reports/customers/export?${params.toString()}`;
+}
+
+function toggleAnalyticsView() {
+    // Toggle between different table views
+    const table = document.getElementById('customerAnalyticsTable');
+    // Implementation for toggling table view
+}
+
+function sendMessage(customerId) {
+    // Implementation for sending messages to customers
+    const message = prompt('Enter message to send to customer:');
+    if (message) {
+        fetch(`/customers/${customerId}/send-message`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification('Message sent successfully', 'success');
+            } else {
+                LlaneroApp.showNotification('Failed to send message', 'danger');
+            }
+        });
+    }
+}
+
+function quickCheckin(customerId) {
+    // Quick check-in for customer
+    if (confirm('Check in this customer?')) {
+        fetch(`/sessions/quick-checkin`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customer_id: customerId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                LlaneroApp.showNotification('Customer checked in successfully', 'success');
+            } else {
+                LlaneroApp.showNotification('Failed to check in customer', 'danger');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

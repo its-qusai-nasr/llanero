@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Add Customer - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-person-plus"></i> Add New Customer</h1>
+            <a href="{{ url_for('customers.list_customers') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Customers
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-person-fill"></i> Customer Information</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" data-validate>
+                    <div class="row">
+                        <!-- Full Name -->
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   required placeholder="Enter customer's full name">
+                            <div class="form-text">Customer's complete name for identification</div>
+                        </div>
+                        
+                        <!-- Mobile Number -->
+                        <div class="col-md-6 mb-3">
+                            <label for="mobile_number" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="mobile_number" name="mobile_number" 
+                                   required placeholder="+1234567890" data-validate="phone">
+                            <div class="form-text">Primary contact number (must be unique)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Email Address -->
+                        <div class="col-md-12 mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="customer@example.com" data-validate="email">
+                            <div class="form-text">Optional - for notifications and communication</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="mb-4">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Any additional information about the customer..."></textarea>
+                        <div class="form-text">Optional notes, preferences, or special instructions</div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('customers.list_customers') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-person-plus"></i> Add Customer
+                            </button>
+                            <button type="submit" name="add_and_checkin" value="1" class="btn btn-success ms-2">
+                                <i class="bi bi-box-arrow-in-right"></i> Add & Check-in
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Tips Card -->
+<div class="row mt-4 justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h6><i class="bi bi-lightbulb"></i> Quick Tips</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>Mobile Number:</strong> Must be unique - used for customer identification</li>
+                    <li><strong>Add & Check-in:</strong> Automatically check-in the customer after adding</li>
+                    <li><strong>Subscriptions:</strong> Can be set up after customer creation</li>
+                    <li><strong>Email:</strong> Optional but recommended for notifications</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-format phone number
+document.getElementById('mobile_number').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.length > 0 && !value.startsWith('1') && value.length === 10) {
+        value = '1' + value;
+    }
+    if (value.length > 11) {
+        value = value.substring(0, 11);
+    }
+    
+    // Format as +1 (234) 567-8900
+    if (value.length >= 11) {
+        e.target.value = `+${value.substring(0,1)} (${value.substring(1,4)}) ${value.substring(4,7)}-${value.substring(7,11)}`;
+    } else if (value.length >= 7) {
+        e.target.value = `+${value.substring(0,1)} (${value.substring(1,4)}) ${value.substring(4,7)}-${value.substring(7)}`;
+    } else if (value.length >= 4) {
+        e.target.value = `+${value.substring(0,1)} (${value.substring(1,4)}) ${value.substring(4)}`;
+    } else if (value.length >= 1) {
+        e.target.value = `+${value}`;
+    }
+});
+
+// Handle "Add & Check-in" button
+document.querySelector('button[name="add_and_checkin"]').addEventListener('click', function(e) {
+    // Form will submit and redirect to check-in page if customer is created successfully
+    console.log('Add and check-in requested');
+});
+</script>
+{% endblock %}

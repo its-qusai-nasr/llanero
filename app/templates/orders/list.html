@@ -1,0 +1,535 @@
+{% extends "base.html" %}
+
+{% block title %}All Orders - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-list"></i> Order Management</h1>
+            <div>
+                <a href="{{ url_for('orders.pos') }}" class="btn btn-success">
+                    <i class="bi bi-cash-stack"></i> Point of Sale
+                </a>
+                <a href="{{ url_for('orders.create_order') }}" class="btn btn-primary">
+                    <i class="bi bi-cart-plus"></i> Create Order
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="customer_search" class="form-label">Customer</label>
+                        <input type="text" class="form-control" id="customer_search" name="customer" 
+                               value="{{ request.args.get('customer', '') }}" placeholder="Customer name...">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="status" class="form-label">Payment Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">All Orders</option>
+                            <option value="paid" {{ 'selected' if status_filter == 'paid' }}>Paid</option>
+                            <option value="pending" {{ 'selected' if status_filter == 'pending' }}>Pending</option>
+                            <option value="refunded" {{ 'selected' if status_filter == 'refunded' }}>Refunded</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="start_date" class="form-label">From Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" 
+                               value="{{ request.args.get('start_date', '') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="end_date" class="form-label">To Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" 
+                               value="{{ request.args.get('end_date', '') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="min_amount" class="form-label">Min Amount</label>
+                        <input type="number" step="0.01" class="form-control" id="min_amount" name="min_amount" 
+                               value="{{ request.args.get('min_amount', '') }}" placeholder="0.00">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-list-ul text-primary display-6"></i>
+                <h6 class="mt-2">Total Orders</h6>
+                <h4 class="text-primary">{{ orders.total }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-currency-dollar text-success display-6"></i>
+                <h6 class="mt-2">Total Revenue</h6>
+                <h4 class="text-success">
+                    {% set total_revenue = 0 %}
+                    {% for order in orders.items %}
+                        {% set total_revenue = total_revenue + order.total_amount %}
+                    {% endfor %}
+                    {{ total_revenue | currency }}
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-clock text-warning display-6"></i>
+                <h6 class="mt-2">Pending Payment</h6>
+                <h4 class="text-warning">
+                    {{ orders.items | selectattr('payment_status', 'equalto', 'pending') | list | length }}
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up text-info display-6"></i>
+                <h6 class="mt-2">Avg Order Value</h6>
+                <h4 class="text-info">
+                    {% if orders.total > 0 %}
+                        {{ (total_revenue / orders.total) | currency }}
+                    {% else %}
+                        $0.00
+                    {% endif %}
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-table"></i> Orders ({{ orders.total }} total)</h6>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="exportOrders()">
+                        <i class="bi bi-download"></i> Export
+                    </button>
+                    <a href="{{ url_for('orders.list_orders') }}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-clockwise"></i> Clear Filters
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if orders.items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="select-all" onchange="toggleAllOrders()">
+                                    </th>
+                                    <th>Order #</th>
+                                    <th>Customer</th>
+                                    <th>Date & Time</th>
+                                    <th>Items</th>
+                                    <th>Amount</th>
+                                    <th>Payment</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders.items %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="order-checkbox" value="{{ order.id }}">
+                                    </td>
+                                    <td>
+                                        <strong>#{{ order.id }}</strong>
+                                        {% if order.session %}
+                                            <br><small class="text-muted">
+                                                <i class="bi bi-clock"></i> Session #{{ order.session.id }}
+                                            </small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ order.customer.full_name }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ order.customer.mobile_number }}</small>
+                                        {% if order.customer.has_active_subscription %}
+                                            <br><span class="badge bg-success small">Subscriber</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="d-block">{{ order.created_at.strftime('%m/%d/%Y') }}</span>
+                                        <small class="text-muted">{{ order.created_at.strftime('%I:%M %p') }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ order.items_count }}</span>
+                                        {% if order.items_count > 0 %}
+                                            <br>
+                                            <small class="text-muted">
+                                                {% set first_items = order.items.limit(2).all() %}
+                                                {% for item in first_items %}
+                                                    {{ item.product.name }}{% if not loop.last %}, {% endif %}
+                                                {% endfor %}
+                                                {% if order.items_count > 2 %}
+                                                    +{{ order.items_count - 2 }} more
+                                                {% endif %}
+                                            </small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong class="text-primary">{{ order.total_amount | currency }}</strong>
+                                        {% if order.tax_amount > 0 %}
+                                            <br><small class="text-muted">+{{ order.tax_amount | currency }} tax</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="text-capitalize">{{ order.payment_method }}</span>
+                                        {% if order.payment_method == 'card' %}
+                                            <i class="bi bi-credit-card text-primary"></i>
+                                        {% elif order.payment_method == 'cash' %}
+                                            <i class="bi bi-cash text-success"></i>
+                                        {% elif order.payment_method == 'digital' %}
+                                            <i class="bi bi-phone text-info"></i>
+                                        {% else %}
+                                            <i class="bi bi-person text-secondary"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if order.payment_status == 'paid' else 'warning' if order.payment_status == 'pending' else 'danger' }}">
+                                            {{ order.payment_status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{{ url_for('orders.view_order', id=order.id) }}" 
+                                               class="btn btn-outline-primary" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <button class="btn btn-outline-secondary" title="Print" 
+                                                    onclick="printOrder({{ order.id }})">
+                                                <i class="bi bi-printer"></i>
+                                            </button>
+                                            {% if order.payment_status == 'pending' %}
+                                                <button class="btn btn-outline-success" title="Mark Paid" 
+                                                        onclick="markAsPaid({{ order.id }})">
+                                                    <i class="bi bi-check-circle"></i>
+                                                </button>
+                                            {% endif %}
+                                            {% if order.payment_status == 'paid' %}
+                                                <button class="btn btn-outline-warning" title="Refund" 
+                                                        onclick="processRefund({{ order.id }})">
+                                                    <i class="bi bi-arrow-return-left"></i>
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-cart text-muted display-1"></i>
+                        <h5 class="text-muted mt-3">No orders found</h5>
+                        <p class="text-muted">
+                            {% if request.args %}
+                                Try adjusting your search criteria
+                            {% else %}
+                                No orders have been created yet
+                            {% endif %}
+                        </p>
+                        <div class="mt-4">
+                            <a href="{{ url_for('orders.pos') }}" class="btn btn-success me-2">
+                                <i class="bi bi-cash-stack"></i> Start Selling
+                            </a>
+                            <a href="{{ url_for('orders.create_order') }}" class="btn btn-primary">
+                                <i class="bi bi-cart-plus"></i> Create Order
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if orders.pages > 1 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <nav aria-label="Orders pagination">
+            <ul class="pagination justify-content-center">
+                {% if orders.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('orders.list_orders', page=orders.prev_num, **request.args) }}">
+                            Previous
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for page_num in orders.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != orders.page %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('orders.list_orders', page=page_num, **request.args) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if orders.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('orders.list_orders', page=orders.next_num, **request.args) }}">
+                            Next
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+</div>
+{% endif %}
+
+<!-- Bulk Actions -->
+{% if orders.items %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6><i class="bi bi-lightning"></i> Bulk Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-success w-100" onclick="bulkMarkPaid()" disabled id="bulk-paid-btn">
+                            <i class="bi bi-check-circle"></i> Mark as Paid
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100" onclick="bulkPrint()" disabled id="bulk-print-btn">
+                            <i class="bi bi-printer"></i> Print Selected
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-info w-100" onclick="bulkExport()" disabled id="bulk-export-btn">
+                            <i class="bi bi-download"></i> Export Selected
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-danger w-100" onclick="bulkDelete()" disabled id="bulk-delete-btn">
+                            <i class="bi bi-trash"></i> Delete Selected
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <span id="selected-count">0</span> orders selected
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedOrders = new Set();
+
+function toggleAllOrders() {
+    const selectAll = document.getElementById('select-all');
+    const checkboxes = document.querySelectorAll('.order-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+        if (selectAll.checked) {
+            selectedOrders.add(checkbox.value);
+        } else {
+            selectedOrders.delete(checkbox.value);
+        }
+    });
+    
+    updateBulkActions();
+}
+
+function updateBulkActions() {
+    const count = selectedOrders.size;
+    document.getElementById('selected-count').textContent = count;
+    
+    // Enable/disable bulk action buttons
+    document.getElementById('bulk-paid-btn').disabled = count === 0;
+    document.getElementById('bulk-print-btn').disabled = count === 0;
+    document.getElementById('bulk-export-btn').disabled = count === 0;
+    document.getElementById('bulk-delete-btn').disabled = count === 0;
+}
+
+// Individual checkbox handling
+document.querySelectorAll('.order-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        if (this.checked) {
+            selectedOrders.add(this.value);
+        } else {
+            selectedOrders.delete(this.value);
+        }
+        updateBulkActions();
+    });
+});
+
+function markAsPaid(orderId) {
+    if (confirm('Mark this order as paid?')) {
+        fetch(`/orders/${orderId}/mark-paid`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Failed to update payment status', 'danger');
+            }
+        });
+    }
+}
+
+function processRefund(orderId) {
+    const reason = prompt('Enter refund reason:');
+    if (reason) {
+        if (confirm('Process refund for this order?')) {
+            fetch(`/orders/${orderId}/refund`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason: reason })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    LlaneroApp.showNotification('Failed to process refund', 'danger');
+                }
+            });
+        }
+    }
+}
+
+function printOrder(orderId) {
+    window.open(`/orders/${orderId}/receipt`, '_blank');
+}
+
+function exportOrders() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'csv');
+    
+    window.location.href = `${window.location.pathname}?${params.toString()}`;
+}
+
+// Bulk Actions
+function bulkMarkPaid() {
+    if (selectedOrders.size === 0) return;
+    
+    if (confirm(`Mark ${selectedOrders.size} orders as paid?`)) {
+        fetch('/orders/bulk-mark-paid', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order_ids: Array.from(selectedOrders) })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Some orders failed to update', 'warning');
+            }
+        });
+    }
+}
+
+function bulkPrint() {
+    if (selectedOrders.size === 0) return;
+    
+    Array.from(selectedOrders).forEach(orderId => {
+        window.open(`/orders/${orderId}/receipt`, '_blank');
+    });
+}
+
+function bulkExport() {
+    if (selectedOrders.size === 0) return;
+    
+    const params = new URLSearchParams();
+    params.set('export', 'csv');
+    params.set('order_ids', Array.from(selectedOrders).join(','));
+    
+    window.location.href = `/orders/export?${params.toString()}`;
+}
+
+function bulkDelete() {
+    if (selectedOrders.size === 0) return;
+    
+    if (confirm(`Delete ${selectedOrders.size} orders? This action cannot be undone.`)) {
+        fetch('/orders/bulk-delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order_ids: Array.from(selectedOrders) })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                LlaneroApp.showNotification('Failed to delete some orders', 'danger');
+            }
+        });
+    }
+}
+
+// Auto-submit form on date change
+document.getElementById('start_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('end_date').value) {
+        this.form.submit();
+    }
+});
+
+document.getElementById('end_date').addEventListener('change', function() {
+    if (this.value && document.getElementById('start_date').value) {
+        this.form.submit();
+    }
+});
+
+// Auto-submit status filter
+document.getElementById('status').addEventListener('change', function() {
+    this.form.submit();
+});
+</script>
+{% endblock %}
