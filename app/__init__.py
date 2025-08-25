@@ -59,13 +59,18 @@ def create_app(config_name='default'):
     def currency_filter(amount):
         """Format amount as currency"""
         symbol = app.config['DEFAULT_CURRENCY_SYMBOL']
-        return f"{symbol}{amount:.2f}"
+        try:
+            # Convert to float if it's a string
+            amount = float(amount)
+            return f"{symbol}{amount:.2f}"
+        except (ValueError, TypeError):
+            return f"{symbol}0.00"
     
     @app.template_filter('datetime')
     def datetime_filter(dt, format='%Y-%m-%d %H:%M'):
         """Format datetime"""
         if dt is None:
-            return ""
+            return "Never"
         return dt.strftime(format)
     
     # Error handlers

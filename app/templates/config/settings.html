@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-gear"></i> Settings & Configuration</h1>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-cash-stack"></i> Pricing & Rates
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Configure hourly rates and subscription pricing.</p>
+                <a href="#rates" data-bs-toggle="modal" data-bs-target="#ratesModal" class="btn btn-primary">
+                    <i class="bi bi-currency-dollar"></i> Manage Rates
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-box-seam"></i> Products & Menu
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Add and manage products for the point of sale.</p>
+                <a href="#" class="btn btn-primary" onclick="alert('Go to: /config/products')">
+                    <i class="bi bi-plus-circle"></i> Manage Products
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-boxes"></i> Inventory
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Monitor stock levels and set alerts.</p>
+                <a href="#" class="btn btn-primary" onclick="alert('Go to: /config/inventory')">
+                    <i class="bi bi-bar-chart"></i> View Inventory
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bell"></i> Alerts & Notifications
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Configure low stock and expiration alerts.</p>
+                <a href="#" class="btn btn-primary" onclick="alert('Go to: /config/alerts')">
+                    <i class="bi bi-exclamation-triangle"></i> Manage Alerts
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-building"></i> Business Info
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Update library name, contact info, and business details.</p>
+                <a href="#" class="btn btn-primary" onclick="alert('Feature coming soon!')">
+                    <i class="bi bi-pencil"></i> Edit Info
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-shield-check"></i> System & Backup
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Database backup and system maintenance.</p>
+                <a href="#" class="btn btn-primary" onclick="alert('Feature coming soon!')">
+                    <i class="bi bi-download"></i> Backup Data
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Configuration Summary -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i> Current Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Pricing</h6>
+                        <p class="mb-1"><strong>Hourly Rate:</strong> $5.00/hour</p>
+                        <p class="mb-1"><strong>Weekly Subscription:</strong> $25.00</p>
+                        <p class="mb-0"><strong>Monthly Subscription:</strong> $90.00</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted">System</h6>
+                        <p class="mb-1"><strong>Library Name:</strong> {{ LIBRARY_NAME }}</p>
+                        <p class="mb-1"><strong>Currency:</strong> {{ CURRENCY_SYMBOL }}</p>
+                        <p class="mb-0"><strong>Theme:</strong> Red & Off-white</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-muted">Database</h6>
+                        <p class="mb-1"><strong>Customers:</strong> {{ customers_count }}</p>
+                        <p class="mb-1"><strong>Products:</strong> {{ products_count }}</p>
+                        <p class="mb-0"><strong>Active Sessions:</strong> {{ active_sessions_count }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

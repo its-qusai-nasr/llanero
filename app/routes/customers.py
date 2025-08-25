@@ -163,7 +163,13 @@ def manage_subscription(id):
             db.session.rollback()
             flash(f'Error updating subscription: {str(e)}', 'error')
     
-    return render_template('customers/subscription.html', customer=customer)
+    # Get config helper for template
+    from app.models import Config
+    config_helper = Config()
+    
+    return render_template('customers/subscription.html', 
+                         customer=customer,
+                         config=config_helper)
 
 @customers.route('/search_ajax')
 def search_ajax():

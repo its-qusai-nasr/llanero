@@ -37,10 +37,10 @@
                         <strong>Type:</strong> {{ customer.subscription_type.title() }}
                     </div>
                     <div class="mb-2">
-                        <strong>Started:</strong> {{ customer.subscription_start_date.strftime('%B %d, %Y') }}
+                        <strong>Started:</strong> {{ customer.subscription_start_date | datetime('%B %d, %Y') }}
                     </div>
                     <div class="mb-2">
-                        <strong>Expires:</strong> {{ customer.subscription_end_date.strftime('%B %d, %Y') }}
+                        <strong>Expires:</strong> {{ customer.subscription_end_date | datetime('%B %d, %Y') }}
                     </div>
                     
                     {% set days_left = (customer.subscription_end_date - today).days %}
@@ -65,7 +65,7 @@
                     
                     <div class="text-muted text-center">
                         Last subscription ({{ customer.subscription_type.title() }}) expired on<br>
-                        {{ customer.subscription_end_date.strftime('%B %d, %Y') }}
+                        {{ customer.subscription_end_date | datetime('%B %d, %Y') }}
                     </div>
                     
                 {% else %}
@@ -222,8 +222,8 @@
                                 <tr>
                                     <td>{{ payment.subscription_type.title() }}</td>
                                     <td>
-                                        {{ payment.start_date.strftime('%m/%d') }} - 
-                                        {{ payment.end_date.strftime('%m/%d/%Y') }}
+                                        {{ payment.start_date | datetime('%m/%d') }} - 
+                                        {{ payment.end_date | datetime('%m/%d/%Y') }}
                                     </td>
                                     <td>{{ payment.amount | currency }}</td>
                                     <td>{{ payment.payment_method.title() }}</td>

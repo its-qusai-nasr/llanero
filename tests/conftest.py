@@ -18,12 +18,16 @@ def app():
     # Create a temporary database file
     db_fd, db_path = tempfile.mkstemp()
     
-    app = create_app({
-        'TESTING': True,
-        'SQLALCHEMY_DATABASE_URI': f'sqlite:///{db_path}',
-        'WTF_CSRF_ENABLED': False,
-        'SECRET_KEY': 'test-secret-key'
-    })
+    # Create test configuration class
+    class TestConfig:
+        TESTING = True
+        SQLALCHEMY_DATABASE_URI = f'sqlite:///{db_path}'
+        WTF_CSRF_ENABLED = False
+        SECRET_KEY = 'test-secret-key'
+        SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    app = create_app()
+    app.config.from_object(TestConfig)
     
     with app.app_context():
         db.create_all()

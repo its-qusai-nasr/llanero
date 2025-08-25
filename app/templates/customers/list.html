@@ -85,7 +85,7 @@
                                         {% if customer.subscription_status == 'active' %}
                                             <span class="badge bg-success">
                                                 {{ customer.subscription_type.title() }} 
-                                                (until {{ customer.subscription_end_date.strftime('%m/%d') }})
+                                                (until {{ customer.subscription_end_date | datetime('%m/%d') }})
                                             </span>
                                         {% elif customer.subscription_status == 'expired' %}
                                             <span class="badge bg-warning">Expired</span>

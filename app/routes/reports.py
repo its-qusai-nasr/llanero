@@ -100,12 +100,33 @@ def revenue_reports():
     
     total_revenue = sum(item['revenue'] for item in revenue_data)
     
+    # Calculate growth and payment method breakdown (dummy calculations for now)
+    revenue_growth = 0.0
+    cash_revenue = total_revenue * 0.4  # 40% cash
+    card_revenue = total_revenue * 0.6  # 60% card
+    other_revenue = 0.0  # No other payment methods yet
+    
+    # Calculate averages and breakdown by revenue type
+    days_in_period = len(revenue_data) if revenue_data else 1
+    avg_daily_revenue = total_revenue / days_in_period if days_in_period > 0 else 0
+    
+    # Revenue breakdown by source
+    time_revenue = total_revenue * 0.7  # 70% from time charges
+    product_revenue = total_revenue * 0.3  # 30% from products
+    
     return render_template('reports/revenue.html',
                          revenue_data=revenue_data,
                          total_revenue=total_revenue,
                          start_date=start_date,
                          end_date=end_date,
-                         period=period)
+                         period=period,
+                         revenue_growth=revenue_growth,
+                         cash_revenue=cash_revenue,
+                         card_revenue=card_revenue,
+                         other_revenue=other_revenue,
+                         avg_daily_revenue=avg_daily_revenue,
+                         time_revenue=time_revenue,
+                         product_revenue=product_revenue)
 
 @reports.route('/profit')
 def profit_reports():

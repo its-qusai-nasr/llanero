@@ -39,7 +39,7 @@
                 {% endif %}
                 <div class="mb-3">
                     <strong>Member Since:</strong><br>
-                    <span class="text-muted">{{ customer.created_at.strftime('%B %d, %Y') }}</span>
+                    <span class="text-muted">{{ customer.created_at | datetime('%B %d, %Y') }}</span>
                 </div>
                 {% if customer.notes %}
                 <div class="mb-3">
@@ -66,7 +66,7 @@
                     </div>
                     <div class="mb-2">
                         <strong>Valid Until:</strong><br>
-                        {{ customer.subscription_end_date.strftime('%B %d, %Y') }}
+                        {{ customer.subscription_end_date | datetime('%B %d, %Y') }}
                     </div>
                     <div class="progress mb-2">
                         {% set days_left = (customer.subscription_end_date - today).days %}
@@ -78,7 +78,7 @@
                 {% elif customer.subscription_status == 'expired' %}
                     <span class="badge bg-warning mb-2">Expired</span>
                     <div class="text-muted">
-                        Last subscription ended on {{ customer.subscription_end_date.strftime('%B %d, %Y') }}
+                        Last subscription ended on {{ customer.subscription_end_date | datetime('%B %d, %Y') }}
                     </div>
                 {% else %}
                     <span class="badge bg-secondary mb-2">No Subscription</span>

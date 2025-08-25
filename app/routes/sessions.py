@@ -23,9 +23,14 @@ def list_sessions():
         page=page, per_page=20, error_out=False
     )
     
+    # Get config helper for template
+    from app.models import Config
+    config_helper = Config()
+    
     return render_template('sessions/list.html', 
                          sessions=sessions,
-                         status_filter=status_filter)
+                         status_filter=status_filter,
+                         config=config_helper)
 
 @sessions.route('/checkin', methods=['GET', 'POST'])
 def checkin():
@@ -65,7 +70,13 @@ def checkin():
     # Get recent customers for quick selection
     recent_customers = Customer.query.order_by(Customer.updated_at.desc()).limit(10).all()
     
-    return render_template('sessions/checkin.html', recent_customers=recent_customers)
+    # Get config helper for template
+    from app.models import Config
+    config_helper = Config()
+    
+    return render_template('sessions/checkin.html', 
+                         recent_customers=recent_customers,
+                         config=config_helper)
 
 @sessions.route('/<int:id>')
 def view_session(id):
@@ -79,11 +90,16 @@ def view_session(id):
     session_orders = session.orders.order_by('created_at').all()
     total_orders_amount = sum(order.total_amount for order in session_orders)
     
+    # Get config helper for template
+    from app.models import Config
+    config_helper = Config()
+    
     return render_template('sessions/view.html',
                          session=session,
                          current_charges=current_charges,
                          session_orders=session_orders,
-                         total_orders_amount=total_orders_amount)
+                         total_orders_amount=total_orders_amount,
+                         config=config_helper)
 
 @sessions.route('/<int:id>/checkout', methods=['GET', 'POST'])
 def checkout(id):
@@ -130,11 +146,16 @@ def checkout(id):
     orders_total = sum(order.total_amount for order in session.orders)
     total_amount = float(time_charges) + float(orders_total)
     
+    # Get config helper for template
+    from app.models import Config
+    config_helper = Config()
+    
     return render_template('sessions/checkout.html',
                          session=session,
                          time_charges=time_charges,
                          orders_total=orders_total,
-                         total_amount=total_amount)
+                         total_amount=total_amount,
+                         config=config_helper)
 
 @sessions.route('/<int:id>/add_time', methods=['POST'])
 def add_time(id):
@@ -170,4 +191,10 @@ def active_sessions():
         Session.check_in_time.desc()
     ).all()
     
-    return render_template('sessions/active.html', sessions=active_sessions)
+    # Get config helper for template
+    from app.models import Config
+    config_helper = Config()
+    
+    return render_template('sessions/active.html', 
+                         sessions=active_sessions,
+                         config=config_helper)

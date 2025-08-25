@@ -84,7 +84,7 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <strong>Member Since:</strong> {{ customer.created_at.strftime('%B %d, %Y') }}<br>
+                        <strong>Member Since:</strong> {{ customer.created_at | datetime('%B %d, %Y') }}<br>
                         <strong>Total Spent:</strong> {{ customer.total_spent | currency }}<br>
                         <strong>Total Hours:</strong> {{ customer.total_hours }}h
                     </div>
