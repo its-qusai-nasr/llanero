@@ -66,12 +66,41 @@ def create_app(config_name='default'):
         except (ValueError, TypeError):
             return f"{symbol}0.00"
     
+    @app.template_filter('json')
+    def json_filter(obj):
+        """Convert object to JSON for JavaScript"""
+        import json
+        try:
+            return json.dumps(obj)
+        except (TypeError, ValueError):
+            return '[]'
+    
     @app.template_filter('datetime')
     def datetime_filter(dt, format='%Y-%m-%d %H:%M'):
         """Format datetime"""
         if dt is None:
             return "Never"
         return dt.strftime(format)
+    
+    @app.template_filter('timeago')
+    def timeago_filter(dt):
+        """Convert datetime to relative time (e.g., '2 hours ago')"""
+        if dt is None:
+            return "Never"
+        from datetime import datetime
+        now = datetime.now()
+        diff = now - dt
+        
+        if diff.days > 0:
+            return f"{diff.days} day{'s' if diff.days > 1 else ''} ago"
+        elif diff.seconds > 3600:
+            hours = diff.seconds // 3600
+            return f"{hours} hour{'s' if hours > 1 else ''} ago"
+        elif diff.seconds > 60:
+            minutes = diff.seconds // 60
+            return f"{minutes} minute{'s' if minutes > 1 else ''} ago"
+        else:
+            return "Just now"
     
     # Error handlers
     @app.errorhandler(404)

@@ -324,7 +324,7 @@
                         <div class="flex-grow-1">
                             <div class="d-flex justify-content-between">
                                 <strong>{{ customer.full_name }}</strong>
-                                <small class="text-muted">{{ customer.created_at | timeago }}</small>
+                                <small class="text-muted">{{ customer.created_at | datetime if customer.created_at else 'Unknown' }}</small>
                             </div>
                             <small class="text-muted">
                                 {% if customer.total_sessions > 0 %}
@@ -414,7 +414,7 @@
                                 <td>{{ customer.avg_session_duration }}h</td>
                                 <td>
                                     {% if customer.last_visit %}
-                                        <span class="text-muted">{{ customer.last_visit | timeago }}</span>
+                                        <span class="text-muted">{{ customer.last_visit | datetime if customer.last_visit else 'Never' }}</span>
                                         {% if customer.days_since_last_visit > 30 %}
                                             <br><span class="badge bg-warning">At Risk</span>
                                         {% endif %}

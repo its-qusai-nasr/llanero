@@ -185,9 +185,9 @@
                                 <strong class="text-primary">{{ time_revenue | currency }}</strong>
                             </div>
                             <div class="progress">
-                                <div class="progress-bar bg-primary" style="width: {{ (time_revenue / total_revenue * 100) | round }}%"></div>
+                                <div class="progress-bar bg-primary" style="width: {{ ((time_revenue / total_revenue * 100) if total_revenue > 0 else 0) | round }}%"></div>
                             </div>
-                            <small class="text-muted">{{ (time_revenue / total_revenue * 100) | round(1) }}% of total revenue</small>
+                            <small class="text-muted">{{ ((time_revenue / total_revenue * 100) if total_revenue > 0 else 0) | round(1) }}% of total revenue</small>
                         </div>
                         
                         <div class="revenue-breakdown">
@@ -196,9 +196,9 @@
                                 <strong class="text-success">{{ product_revenue | currency }}</strong>
                             </div>
                             <div class="progress">
-                                <div class="progress-bar bg-success" style="width: {{ (product_revenue / total_revenue * 100) | round }}%"></div>
+                                <div class="progress-bar bg-success" style="width: {{ ((product_revenue / total_revenue * 100) if total_revenue > 0 else 0) | round }}%"></div>
                             </div>
-                            <small class="text-muted">{{ (product_revenue / total_revenue * 100) | round(1) }}% of total revenue</small>
+                            <small class="text-muted">{{ ((product_revenue / total_revenue * 100) if total_revenue > 0 else 0) | round(1) }}% of total revenue</small>
                         </div>
                         
                         <div class="revenue-breakdown">
@@ -207,9 +207,9 @@
                                 <strong class="text-warning">{{ subscription_revenue | currency }}</strong>
                             </div>
                             <div class="progress">
-                                <div class="progress-bar bg-warning" style="width: {{ (subscription_revenue / total_revenue * 100) | round }}%"></div>
+                                <div class="progress-bar bg-warning" style="width: {{ ((subscription_revenue / total_revenue * 100) if total_revenue > 0 else 0) | round }}%"></div>
                             </div>
-                            <small class="text-muted">{{ (subscription_revenue / total_revenue * 100) | round(1) }}% of total revenue</small>
+                            <small class="text-muted">{{ ((subscription_revenue / total_revenue * 100) if total_revenue > 0 else 0) | round(1) }}% of total revenue</small>
                         </div>
                     </div>
                     
