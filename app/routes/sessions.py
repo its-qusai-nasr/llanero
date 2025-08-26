@@ -203,10 +203,54 @@ def add_time(id):
 @sessions.route('/active')
 def active_sessions():
     """Quick view of all active sessions"""
-    active_sessions = Session.query.filter_by(status='active').order_by(
-        Session.check_in_time.desc()
-    ).all()
+    active_sessions = Session.query.filter(
+        Session.status.in_(['active', 'paused'])
+    ).order_by(Session.check_in_time.desc()).all()
     
     return render_template('sessions/active.html', 
                          sessions=active_sessions,
                          config=Config)
+
+@sessions.route('/<int:id>/pause', methods=['POST'])
+def pause_session(id):
+    """Pause an active session"""
+    session = Session.query.get_or_404(id)
+    
+    if session.status != 'active':
+        return jsonify({'success': False, 'error': 'Session is not active'}), 400
+    
+    try:
+        session.status = 'paused'
+        session.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Session paused successfully',
+            'status': 'paused'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sessions.route('/<int:id>/resume', methods=['POST'])
+def resume_session(id):
+    """Resume a paused session"""
+    session = Session.query.get_or_404(id)
+    
+    if session.status != 'paused':
+        return jsonify({'success': False, 'error': 'Session is not paused'}), 400
+    
+    try:
+        session.status = 'active'
+        session.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Session resumed successfully',
+            'status': 'active'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500

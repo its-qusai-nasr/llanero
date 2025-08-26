@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Custom Reports - {{ config.get_value('library_name', 'Llanero Library') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="bi bi-graph-up"></i> Custom Reports</h1>
+                <a href="{{ url_for('config.settings') }}" class="btn btn-outline-danger">
+                    <i class="bi bi-arrow-left"></i> Back to Settings
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-file-earmark-text"></i> Generate Custom Report</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="report_type" class="form-label">Report Type *</label>
+                                <select class="form-select" id="report_type" name="report_type" required>
+                                    <option value="">Select report type...</option>
+                                    <option value="sessions">Sessions Report</option>
+                                    <option value="sales">Sales/Items Report</option>
+                                    <option value="revenue">Revenue Summary</option>
+                                </select>
+                                <div class="form-text">Choose the type of data to export</div>
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label for="start_date" class="form-label">Start Date *</label>
+                                <input type="date" class="form-control" id="start_date" name="start_date" required>
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label for="end_date" class="form-label">End Date *</label>
+                                <input type="date" class="form-control" id="end_date" name="end_date" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Report Type Descriptions -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div id="reportDescription" class="alert alert-info" style="display: none;">
+                                    <!-- Content will be filled by JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-download"></i> Generate & Download Report
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('today')">Today</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('week')">This Week</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('month')">This Month</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('quarter')">This Quarter</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Report Examples -->
+            <div class="row mt-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0">Sessions Report</h6>
+                        </div>
+                        <div class="card-body">
+                            <small class="text-muted">
+                                Includes: Session ID, Customer name, Check-in/out times, Duration, Hourly rate, Total amount, Status
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-success text-white">
+                            <h6 class="mb-0">Sales/Items Report</h6>
+                        </div>
+                        <div class="card-body">
+                            <small class="text-muted">
+                                Includes: Item ID, Customer name, Product name, Quantity, Unit price, Total price, Sale date
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header bg-warning text-white">
+                            <h6 class="mb-0">Revenue Summary</h6>
+                        </div>
+                        <div class="card-body">
+                            <small class="text-muted">
+                                Includes: Date, Session revenue, Session count (grouped by date)
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set default end date to today
+document.getElementById('end_date').valueAsDate = new Date();
+
+// Set default start date to one month ago
+const startDate = new Date();
+startDate.setMonth(startDate.getMonth() - 1);
+document.getElementById('start_date').valueAsDate = startDate;
+
+// Show report description based on selection
+document.getElementById('report_type').addEventListener('change', function() {
+    const reportType = this.value;
+    const descriptionDiv = document.getElementById('reportDescription');
+    
+    if (reportType) {
+        let description = '';
+        
+        switch(reportType) {
+            case 'sessions':
+                description = '<strong>Sessions Report:</strong> Detailed information about all gaming sessions including customer details, duration, charges, and status. Perfect for analyzing session patterns and customer behavior.';
+                break;
+            case 'sales':
+                description = '<strong>Sales/Items Report:</strong> Comprehensive list of all items sold during sessions including product details, quantities, and pricing. Useful for inventory analysis and sales tracking.';
+                break;
+            case 'revenue':
+                description = '<strong>Revenue Summary:</strong> Daily revenue breakdown showing session income and session counts grouped by date. Ideal for financial reporting and trend analysis.';
+                break;
+        }
+        
+        descriptionDiv.innerHTML = description;
+        descriptionDiv.style.display = 'block';
+    } else {
+        descriptionDiv.style.display = 'none';
+    }
+});
+
+// Quick date range selection
+function setDateRange(range) {
+    const endDate = new Date();
+    let startDate = new Date();
+    
+    switch(range) {
+        case 'today':
+            startDate = new Date();
+            break;
+        case 'week':
+            startDate.setDate(endDate.getDate() - 7);
+            break;
+        case 'month':
+            startDate.setMonth(endDate.getMonth() - 1);
+            break;
+        case 'quarter':
+            startDate.setMonth(endDate.getMonth() - 3);
+            break;
+    }
+    
+    document.getElementById('start_date').valueAsDate = startDate;
+    document.getElementById('end_date').valueAsDate = endDate;
+}
+
+// Form submission handling
+document.querySelector('form').addEventListener('submit', function() {
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Generating Report...';
+    submitBtn.disabled = true;
+    
+    // Reset button after 10 seconds
+    setTimeout(() => {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    }, 10000);
+});
+</script>
+{% endblock %}
