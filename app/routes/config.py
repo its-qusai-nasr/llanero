@@ -4,6 +4,7 @@ Configuration management routes
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from app import db
 from app.models import Config as ConfigModel, Category, Product
+from decimal import Decimal
 
 config = Blueprint('config', __name__)
 
@@ -102,8 +103,8 @@ def add_product():
             product = Product(
                 name=request.form.get('name', '').strip(),
                 category_id=request.form.get('category_id', type=int) or None,
-                price=float(request.form.get('price', 0)),
-                cost_price=float(request.form.get('cost_price', 0)),
+                price=Decimal(str(request.form.get('price', 0))),
+                cost_price=Decimal(str(request.form.get('cost_price', 0))),
                 current_stock=int(request.form.get('current_stock', 0)),
                 min_stock_alert=int(request.form.get('min_stock_alert', 5)),
                 description=request.form.get('description', '').strip()
@@ -137,8 +138,8 @@ def edit_product(id):
         try:
             product.name = request.form.get('name', '').strip()
             product.category_id = request.form.get('category_id', type=int) or None
-            product.price = float(request.form.get('price', 0))
-            product.cost_price = float(request.form.get('cost_price', 0))
+            product.price = Decimal(str(request.form.get('price', 0)))
+            product.cost_price = Decimal(str(request.form.get('cost_price', 0)))
             product.current_stock = int(request.form.get('current_stock', 0))
             product.min_stock_alert = int(request.form.get('min_stock_alert', 5))
             product.description = request.form.get('description', '').strip()

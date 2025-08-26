@@ -44,7 +44,7 @@ class Customer(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     full_name = db.Column(db.String(100), nullable=False)
-    mobile_number = db.Column(db.String(20), unique=True, nullable=False)
+    mobile_number = db.Column(db.String(20), unique=True, nullable=True)
     email = db.Column(db.String(100))
     subscription_type = db.Column(db.String(20), default='none')  # none, weekly, monthly
     subscription_start_date = db.Column(db.Date)
@@ -105,12 +105,19 @@ class Session(db.Model):
     time_charge = db.Column(db.Numeric(10, 2), default=0.00)
     subscription_active = db.Column(db.Boolean, default=False)
     status = db.Column(db.String(20), default='active')  # active, completed, cancelled
+    
+    # Unified payment fields
+    total_amount = db.Column(db.Numeric(10, 2), default=0.00)  # time_charge + orders_total
+    discount_amount = db.Column(db.Numeric(10, 2), default=0.00)  # discount applied to total
+    payment_status = db.Column(db.String(20), default='pending')  # pending, paid, refunded  
+    payment_method = db.Column(db.String(20), default='cash')  # cash, card, digital, account
+    
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationships
-    orders = db.relationship('Order', backref='session', lazy='dynamic')
+    items = db.relationship('SessionItem', backref='session', lazy='dynamic', cascade='all, delete-orphan')
     
     def __repr__(self):
         return f'<Session {self.id} - {self.customer.full_name}>'
@@ -130,6 +137,31 @@ class Session(db.Model):
         hours = self.duration_hours
         rate = float(self.hourly_rate or Config.get_value('hourly_rate', '5.00'))
         return round(hours * rate, 2)
+    
+    @property
+    def items_total(self):
+        """Calculate total cost of all items in this session"""
+        return sum(item.total_price for item in self.items)
+    
+    @property
+    def items_count(self):
+        """Total number of items in session"""
+        return sum(item.quantity for item in self.items)
+
+class SessionItem(db.Model):
+    """Individual items purchased during a session"""
+    __tablename__ = 'session_items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.Integer, db.ForeignKey('sessions.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False, default=1)
+    unit_price = db.Column(db.Numeric(8, 2), nullable=False)
+    total_price = db.Column(db.Numeric(10, 2), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<SessionItem {self.product.name} x {self.quantity}>'
 
 class Category(db.Model):
     """Product categories"""
@@ -166,6 +198,7 @@ class Product(db.Model):
     
     # Relationships
     order_items = db.relationship('OrderItem', backref='product', lazy='dynamic')
+    session_items = db.relationship('SessionItem', backref='product', lazy='dynamic')
     stock_movements = db.relationship('StockMovement', backref='product', lazy='dynamic', cascade='all, delete-orphan')
     
     def __repr__(self):

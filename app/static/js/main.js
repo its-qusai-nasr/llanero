@@ -199,8 +199,10 @@ const LlaneroApp = {
     
     // Validation helpers
     isValidPhone: function(phone) {
-        const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-        return phoneRegex.test(phone.replace(/[\s\-\(\)]/g, ''));
+        // More flexible phone validation - allows various formats
+        // Just checks for reasonable length and that it contains some digits
+        const cleanPhone = phone.replace(/[\s\-\(\)\+\.]/g, '');
+        return cleanPhone.length >= 3 && cleanPhone.length <= 20 && /\d/.test(cleanPhone);
     },
     
     isValidEmail: function(email) {

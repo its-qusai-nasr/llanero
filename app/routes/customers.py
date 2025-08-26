@@ -3,8 +3,9 @@ Customer management routes
 """
 from flask import Blueprint, render_template, request, flash, redirect, url_for, jsonify
 from app import db
-from app.models import Customer, Session, Order, SubscriptionPayment
+from app.models import Customer, Session, Order, SubscriptionPayment, Config
 from datetime import datetime, date, timedelta
+from decimal import Decimal
 
 customers = Blueprint('customers', __name__)
 
@@ -45,9 +46,13 @@ def add_customer():
     """Add new customer"""
     if request.method == 'POST':
         try:
+            # Handle optional mobile number
+            mobile_number = request.form.get('mobile_number', '').strip()
+            mobile_number = mobile_number if mobile_number else None
+            
             customer = Customer(
                 full_name=request.form['full_name'].strip(),
-                mobile_number=request.form['mobile_number'].strip(),
+                mobile_number=mobile_number,
                 email=request.form.get('email', '').strip() or None,
                 notes=request.form.get('notes', '').strip()
             )
@@ -55,8 +60,13 @@ def add_customer():
             db.session.add(customer)
             db.session.commit()
             
-            flash(f'Customer {customer.full_name} added successfully!', 'success')
-            return redirect(url_for('customers.view_customer', id=customer.id))
+            # Check if user wants to add and check-in immediately
+            if request.form.get('add_and_checkin'):
+                flash(f'Customer {customer.full_name} added successfully! Redirecting to check-in...', 'success')
+                return redirect(url_for('sessions.checkin', customer_id=customer.id))
+            else:
+                flash(f'Customer {customer.full_name} added successfully!', 'success')
+                return redirect(url_for('customers.view_customer', id=customer.id))
             
         except Exception as e:
             db.session.rollback()
@@ -97,8 +107,12 @@ def edit_customer(id):
     
     if request.method == 'POST':
         try:
+            # Handle optional mobile number
+            mobile_number = request.form.get('mobile_number', '').strip()
+            mobile_number = mobile_number if mobile_number else None
+            
             customer.full_name = request.form['full_name'].strip()
-            customer.mobile_number = request.form['mobile_number'].strip()
+            customer.mobile_number = mobile_number
             customer.email = request.form.get('email', '').strip() or None
             customer.notes = request.form.get('notes', '').strip()
             customer.updated_at = datetime.utcnow()
@@ -132,10 +146,10 @@ def manage_subscription(id):
                 start_date = date.today()
                 if subscription_type == 'weekly':
                     end_date = start_date + timedelta(days=7)
-                    amount = float(request.form.get('weekly_price', 25.00))
+                    amount = Decimal(str(request.form.get('weekly_price', 25.00)))
                 else:  # monthly
                     end_date = start_date + timedelta(days=30)
-                    amount = float(request.form.get('monthly_price', 90.00))
+                    amount = Decimal(str(request.form.get('monthly_price', 90.00)))
                 
                 customer.subscription_type = subscription_type
                 customer.subscription_status = 'active'
@@ -163,13 +177,13 @@ def manage_subscription(id):
             db.session.rollback()
             flash(f'Error updating subscription: {str(e)}', 'error')
     
-    # Get config helper for template
-    from app.models import Config
-    config_helper = Config()
+    # Get recent subscription payments
+    recent_payments = customer.subscription_payments.order_by(SubscriptionPayment.created_at.desc()).limit(10).all()
     
     return render_template('customers/subscription.html', 
                          customer=customer,
-                         config=config_helper)
+                         recent_payments=recent_payments,
+                         config=Config)
 
 @customers.route('/search_ajax')
 def search_ajax():

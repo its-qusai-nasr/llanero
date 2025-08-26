@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Add Time - {{ session.customer.full_name }} - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-clock-history"></i> Add Time to Session</h1>
+            <div>
+                <a href="{{ url_for('sessions.view_session', id=session.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Session
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Session Info -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-info mb-3"><i class="bi bi-person"></i> Session Details</h6>
+                        <p><strong>Customer:</strong> {{ session.customer.full_name }}</p>
+                        <p><strong>Check-in Time:</strong> {{ session.check_in_time.strftime('%Y-%m-%d %I:%M %p') }}</p>
+                        <p><strong>Current Duration:</strong> {{ "%.1f"|format(session.duration_hours) }} hours</p>
+                        <p><strong>Status:</strong> 
+                            <span class="badge bg-success">{{ session.status.title() }}</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-info mb-3"><i class="bi bi-calculator"></i> Current Charges</h6>
+                        <p><strong>Time Charge:</strong> {{ session.time_charge | currency }}</p>
+                        <p><strong>Items Total:</strong> {{ session.items_total | currency }}</p>
+                        <p><strong>Current Total:</strong> {{ (session.time_charge + session.items_total) | currency }}</p>
+                        <p><strong>Hourly Rate:</strong> {{ config.get_value('hourly_rate', '5.00') | currency }}/hour</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Time Form -->
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-plus-circle"></i> Add Additional Time</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="hours" class="form-label">Additional Hours *</label>
+                            <div class="input-group">
+                                <input type="number" step="0.1" min="0.1" max="24.0" 
+                                       class="form-control form-control-lg" id="hours" name="hours" 
+                                       placeholder="0.0" required autocomplete="off">
+                                <span class="input-group-text">hours</span>
+                            </div>
+                            <div class="form-text">
+                                Enter hours with 1 decimal place (e.g., 1.5, 2.0, 0.5)
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Preview Cost</label>
+                            <div class="card border-success">
+                                <div class="card-body text-center p-3">
+                                    <h4 class="text-success mb-0" id="preview-cost">{{ 0.0 | currency }}</h4>
+                                    <small class="text-muted">Additional charge</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason (Optional)</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="3" 
+                                  placeholder="Reason for adding time (e.g., technical issues, special request...)"></textarea>
+                        <div class="form-text">
+                            This will be added to the session notes for record keeping
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Time Buttons -->
+                    <div class="mb-4">
+                        <label class="form-label">Quick Add Options:</label>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    onclick="setHours(0.5)">+30 min</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    onclick="setHours(1.0)">+1 hour</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    onclick="setHours(1.5)">+1.5 hours</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    onclick="setHours(2.0)">+2 hours</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    onclick="setHours(3.0)">+3 hours</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('sessions.view_session', id=session.id) }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success btn-lg" id="submit-btn">
+                            <i class="bi bi-plus-circle"></i> Add Time to Session
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Warning Note -->
+<div class="row mt-4">
+    <div class="col-md-8 mx-auto">
+        <div class="alert alert-warning">
+            <h6><i class="bi bi-exclamation-triangle"></i> Important Note</h6>
+            <p class="mb-0">
+                Adding time will adjust the check-in time backwards to reflect the additional duration. 
+                This ensures accurate billing calculation. The reason will be logged in session notes.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const hourlyRate = parseFloat('{{ config.get_value("hourly_rate", "5.00") }}');
+
+function setHours(hours) {
+    const input = document.getElementById('hours');
+    input.value = hours.toFixed(1);
+    updatePreview();
+    input.focus();
+}
+
+function updatePreview() {
+    const hours = parseFloat(document.getElementById('hours').value) || 0;
+    const additionalCost = hours * hourlyRate;
+    
+    document.getElementById('preview-cost').textContent = 
+        additionalCost.toLocaleString('en-US', {
+            style: 'currency',
+            currency: '{{ CURRENCY_CODE }}',
+            minimumFractionDigits: 2
+        });
+    
+    // Update submit button text with cost
+    const submitBtn = document.getElementById('submit-btn');
+    if (hours > 0) {
+        submitBtn.innerHTML = `<i class="bi bi-plus-circle"></i> Add ${hours.toFixed(1)} hours (${additionalCost.toLocaleString('en-US', {
+            style: 'currency',
+            currency: '{{ CURRENCY_CODE }}',
+            minimumFractionDigits: 2
+        })})`;
+    } else {
+        submitBtn.innerHTML = '<i class="bi bi-plus-circle"></i> Add Time to Session';
+    }
+}
+
+// Update preview when hours input changes
+document.getElementById('hours').addEventListener('input', updatePreview);
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const hours = parseFloat(document.getElementById('hours').value) || 0;
+    
+    if (hours <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid amount of hours (greater than 0)');
+        return;
+    }
+    
+    if (hours > 24) {
+        e.preventDefault();
+        alert('Maximum 24 hours can be added at once');
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = document.getElementById('submit-btn');
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Adding Time...';
+    submitBtn.disabled = true;
+});
+
+// Initialize preview
+updatePreview();
+</script>
+{% endblock %}

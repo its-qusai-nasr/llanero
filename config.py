@@ -17,13 +17,13 @@ class Config:
     
     # Application Settings
     LIBRARY_NAME = os.environ.get('LIBRARY_NAME') or 'Llanero Library'
-    DEFAULT_TIMEZONE = os.environ.get('DEFAULT_TIMEZONE') or 'UTC'
+    DEFAULT_TIMEZONE = os.environ.get('DEFAULT_TIMEZONE') or 'Asia/Damascus'
     
     # Business Configuration
-    DEFAULT_HOURLY_RATE = float(os.environ.get('DEFAULT_HOURLY_RATE') or 5.00)
-    DEFAULT_WEEKLY_SUBSCRIPTION = float(os.environ.get('DEFAULT_WEEKLY_SUBSCRIPTION') or 25.00)
-    DEFAULT_MONTHLY_SUBSCRIPTION = float(os.environ.get('DEFAULT_MONTHLY_SUBSCRIPTION') or 90.00)
-    DEFAULT_CURRENCY_SYMBOL = os.environ.get('DEFAULT_CURRENCY_SYMBOL') or '$'
+    DEFAULT_HOURLY_RATE = float(os.environ.get('DEFAULT_HOURLY_RATE') or 3500)
+    DEFAULT_WEEKLY_SUBSCRIPTION = float(os.environ.get('DEFAULT_WEEKLY_SUBSCRIPTION') or 100000)
+    DEFAULT_MONTHLY_SUBSCRIPTION = float(os.environ.get('DEFAULT_MONTHLY_SUBSCRIPTION') or 350000)
+    DEFAULT_CURRENCY_SYMBOL = os.environ.get('DEFAULT_CURRENCY_SYMBOL') or 'SYP'
     
     # Email Configuration (for future features)
     MAIL_SERVER = os.environ.get('MAIL_SERVER')

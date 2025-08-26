@@ -25,7 +25,7 @@ from app.models import (
 )
 
 # Configure detailed logging for test failures
-class TestFailureLogger:
+class FailureLogger:
     """Custom logger for test failures with detailed reporting"""
     
     def __init__(self):
@@ -69,7 +69,7 @@ class TestFailureLogger:
         self.logger.info(f"{'='*80}")
 
 # Initialize global logger
-failure_logger = TestFailureLogger()
+failure_logger = FailureLogger()
 
 class TestComprehensiveEndpoints:
     """Comprehensive testing of all endpoints and functionality"""

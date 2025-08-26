@@ -132,15 +132,15 @@
                             <table class="table table-sm">
                                 <tr>
                                     <td><strong>Subtotal:</strong></td>
-                                    <td class="text-end"><span id="subtotal">$0.00</span></td>
+                                    <td class="text-end"><span id="subtotal">{{ config.get_value("currency_symbol", "$") }}0.00</span></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Tax:</strong></td>
-                                    <td class="text-end"><span id="tax">$0.00</span></td>
+                                    <td class="text-end"><span id="tax">{{ config.get_value("currency_symbol", "$") }}0.00</span></td>
                                 </tr>
                                 <tr class="table-primary">
                                     <td><strong>Total:</strong></td>
-                                    <td class="text-end"><strong id="total">$0.00</strong></td>
+                                    <td class="text-end"><strong id="total">{{ config.get_value("currency_symbol", "$") }}0.00</strong></td>
                                 </tr>
                             </table>
                         </div>

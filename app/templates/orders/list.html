@@ -111,7 +111,7 @@
                     {% if orders.total > 0 %}
                         {{ (total_revenue / orders.total) | currency }}
                     {% else %}
-                        $0.00
+                        {{ config.get_value("currency_symbol", "$") }}0.00
                     {% endif %}
                 </h4>
             </div>

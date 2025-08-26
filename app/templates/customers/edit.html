@@ -38,10 +38,10 @@
                         
                         <!-- Mobile Number -->
                         <div class="col-md-6 mb-3">
-                            <label for="mobile_number" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                            <label for="mobile_number" class="form-label">Mobile Number</label>
                             <input type="tel" class="form-control" id="mobile_number" name="mobile_number" 
-                                   value="{{ customer.mobile_number }}" required placeholder="+1234567890" data-validate="phone">
-                            <div class="form-text">Primary contact number (must be unique)</div>
+                                   value="{{ customer.mobile_number }}" placeholder="Enter phone number (optional)">
+                            <div class="form-text">Optional contact number in any format (must be unique if provided)</div>
                         </div>
                     </div>
                     
@@ -183,26 +183,7 @@ function confirmDelete() {
     }
 }
 
-// Auto-format phone number
-document.getElementById('mobile_number').addEventListener('input', function(e) {
-    let value = e.target.value.replace(/\D/g, '');
-    if (value.length > 0 && !value.startsWith('1') && value.length === 10) {
-        value = '1' + value;
-    }
-    if (value.length > 11) {
-        value = value.substring(0, 11);
-    }
-    
-    // Format as +1 (234) 567-8900
-    if (value.length >= 11) {
-        e.target.value = `+${value.substring(0,1)} (${value.substring(1,4)}) ${value.substring(4,7)}-${value.substring(7,11)}`;
-    } else if (value.length >= 7) {
-        e.target.value = `+${value.substring(0,1)} (${value.substring(1,4)}) ${value.substring(4,7)}-${value.substring(7)}`;
-    } else if (value.length >= 4) {
-        e.target.value = `+${value.substring(0,1)} (${value.substring(1,4)}) ${value.substring(4)}`;
-    } else if (value.length >= 1) {
-        e.target.value = `+${value}`;
-    }
-});
+// Phone number field - free entry allowed (no auto-formatting)
+// Users can enter phone numbers in any format they prefer
 </script>
 {% endblock %}

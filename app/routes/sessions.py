@@ -5,6 +5,7 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for,
 from app import db
 from app.models import Customer, Session, Config
 from datetime import datetime
+from decimal import Decimal
 
 sessions = Blueprint('sessions', __name__)
 
@@ -23,14 +24,10 @@ def list_sessions():
         page=page, per_page=20, error_out=False
     )
     
-    # Get config helper for template
-    from app.models import Config
-    config_helper = Config()
-    
     return render_template('sessions/list.html', 
                          sessions=sessions,
                          status_filter=status_filter,
-                         config=config_helper)
+                         config=Config)
 
 @sessions.route('/checkin', methods=['GET', 'POST'])
 def checkin():
@@ -70,13 +67,16 @@ def checkin():
     # Get recent customers for quick selection
     recent_customers = Customer.query.order_by(Customer.updated_at.desc()).limit(10).all()
     
-    # Get config helper for template
-    from app.models import Config
-    config_helper = Config()
+    # Check if a specific customer was requested (e.g., from "Add & Check-in")
+    selected_customer_id = request.args.get('customer_id', type=int)
+    selected_customer = None
+    if selected_customer_id:
+        selected_customer = Customer.query.get(selected_customer_id)
     
     return render_template('sessions/checkin.html', 
                          recent_customers=recent_customers,
-                         config=config_helper)
+                         selected_customer=selected_customer,
+                         config=Config)
 
 @sessions.route('/<int:id>')
 def view_session(id):
@@ -86,20 +86,16 @@ def view_session(id):
     # Calculate current charges
     current_charges = session.calculate_charges()
     
-    # Get orders for this session
-    session_orders = session.orders.order_by('created_at').all()
-    total_orders_amount = sum(order.total_amount for order in session_orders)
-    
-    # Get config helper for template
-    from app.models import Config
-    config_helper = Config()
+    # Get items for this session
+    session_items = session.items.order_by('created_at').all()
+    total_items_amount = session.items_total
     
     return render_template('sessions/view.html',
                          session=session,
                          current_charges=current_charges,
-                         session_orders=session_orders,
-                         total_orders_amount=total_orders_amount,
-                         config=config_helper)
+                         session_items=session_items,
+                         total_items_amount=total_items_amount,
+                         config=Config)
 
 @sessions.route('/<int:id>/checkout', methods=['GET', 'POST'])
 def checkout(id):
@@ -116,54 +112,70 @@ def checkout(id):
             session.check_out_time = datetime.utcnow()
             session.status = 'completed'
             
-            # Calculate final charges (triggers will handle the calculations)
+            # Calculate final charges
             session.total_hours = session.duration_hours
             session.time_charge = session.calculate_charges()
+            
+            # Calculate unified total amount (time + items)
+            items_total = session.items_total
+            subtotal = Decimal(str(session.time_charge)) + Decimal(str(items_total))
+            
+            # Apply discount if provided
+            discount_amount = Decimal(str(request.form.get('discount_amount', 0) or 0))
+            session.total_amount = max(Decimal('0'), subtotal - discount_amount)
+            session.discount_amount = discount_amount  # Store discount for record keeping
+            
+            # Record unified payment details
+            session.payment_method = request.form.get('payment_method', 'cash')
+            session.payment_status = 'paid'
             session.updated_at = datetime.utcnow()
             
-            # Get orders total
-            orders_total = sum(order.total_amount for order in session.orders)
-            total_amount = float(session.time_charge) + float(orders_total)
+            # Items are automatically paid with the session (no separate tracking needed)
             
-            # Record payment method if provided
-            payment_method = request.form.get('payment_method', 'cash')
-            notes = request.form.get('notes', '').strip()
+            # Update customer's total spent (convert types for compatibility)
+            session.customer.total_spent += Decimal(str(session.total_amount))
+            session.customer.total_hours += Decimal(str(session.total_hours))
+            session.customer.updated_at = datetime.utcnow()
             
-            if notes:
-                session.notes = f"{session.notes}\nCheckout: {notes}" if session.notes else f"Checkout: {notes}"
+            # Add checkout notes if provided
+            checkout_notes = request.form.get('notes', '').strip()
+            if checkout_notes:
+                session.notes = f"{session.notes}\nCheckout: {checkout_notes}" if session.notes else f"Checkout: {checkout_notes}"
             
             db.session.commit()
             
-            flash(f'Customer {session.customer.full_name} checked out successfully! Total: ${total_amount:.2f}', 'success')
+            currency_symbol = Config.get_value('currency_symbol', '$')
+            flash(f'Customer {session.customer.full_name} checked out successfully! Total: {currency_symbol}{session.total_amount:.2f}', 'success')
             return redirect(url_for('sessions.view_session', id=session.id))
             
         except Exception as e:
             db.session.rollback()
             flash(f'Error during checkout: {str(e)}', 'error')
     
-    # Calculate charges for checkout preview
+    # Calculate unified charges for checkout preview  
     time_charges = session.calculate_charges()
-    orders_total = sum(order.total_amount for order in session.orders)
-    total_amount = float(time_charges) + float(orders_total)
-    
-    # Get config helper for template
-    from app.models import Config
-    config_helper = Config()
+    items_total = session.items_total
+    total_amount = Decimal(str(time_charges)) + Decimal(str(items_total))
     
     return render_template('sessions/checkout.html',
                          session=session,
                          time_charges=time_charges,
-                         orders_total=orders_total,
+                         items_total=items_total,
                          total_amount=total_amount,
-                         config=config_helper)
+                         config=Config)
 
-@sessions.route('/<int:id>/add_time', methods=['POST'])
+@sessions.route('/<int:id>/add_time', methods=['GET', 'POST'])
 def add_time(id):
     """Manually add time to a session"""
     session = Session.query.get_or_404(id)
     
+    if request.method == 'GET':
+        # Show the add time form
+        return render_template('sessions/add_time.html', session=session, config=Config)
+    
+    # Handle POST request
     try:
-        additional_hours = float(request.form.get('hours', 0))
+        additional_hours = round(float(request.form.get('hours', 0)), 1)  # Round to 1 decimal place
         reason = request.form.get('reason', '').strip()
         
         if additional_hours > 0:
@@ -177,7 +189,11 @@ def add_time(id):
             
             db.session.commit()
             flash(f'Added {additional_hours} hours to session', 'success')
+        else:
+            flash('Please enter a valid amount of hours to add', 'warning')
         
+    except ValueError:
+        flash('Invalid hours format. Please enter a valid number.', 'error')
     except Exception as e:
         db.session.rollback()
         flash(f'Error adding time: {str(e)}', 'error')
@@ -191,10 +207,6 @@ def active_sessions():
         Session.check_in_time.desc()
     ).all()
     
-    # Get config helper for template
-    from app.models import Config
-    config_helper = Config()
-    
     return render_template('sessions/active.html', 
                          sessions=active_sessions,
-                         config=config_helper)
+                         config=Config)

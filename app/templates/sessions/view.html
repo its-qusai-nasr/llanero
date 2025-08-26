@@ -12,8 +12,8 @@
                     <a href="{{ url_for('sessions.checkout', id=session.id) }}" class="btn btn-danger">
                         <i class="bi bi-box-arrow-right"></i> Check Out
                     </a>
-                    <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-info">
-                        <i class="bi bi-cart-plus"></i> Add Order
+                    <a href="{{ url_for('orders.pos') }}?session_id={{ session.id }}" class="btn btn-info">
+                        <i class="bi bi-cart-plus"></i> Add Items
                     </a>
                 {% endif %}
                 <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-primary">
@@ -128,13 +128,13 @@
                     </div>
                     
                     <div class="col-md-6">
-                        <!-- Order Charges -->
+                        <!-- Items Charges -->
                         <div class="card border-info">
                             <div class="card-body text-center">
                                 <i class="bi bi-bag text-info display-4"></i>
-                                <h6 class="mt-2">Orders Total</h6>
-                                <h4 class="text-info">{{ total_orders_amount | currency }}</h4>
-                                <small class="text-muted">{{ session_orders | length }} orders</small>
+                                <h6 class="mt-2">Items Total</h6>
+                                <h4 class="text-info">{{ total_items_amount | currency }}</h4>
+                                <small class="text-muted">{{ session.items_count }} items</small>
                             </div>
                         </div>
                     </div>
@@ -146,12 +146,18 @@
                         <div class="card bg-primary text-white">
                             <div class="card-body text-center">
                                 <h5 class="mb-0">
-                                    Total Amount: 
-                                    <span id="total-amount">
-                                        {% set time_amount = session.time_charge if session.time_charge else current_charges %}
-                                        {% set total = (time_amount if not session.subscription_active else 0) + total_orders_amount %}
-                                        {{ total | currency }}
-                                    </span>
+                                    {% if session.status == 'completed' and session.total_amount %}
+                                        Total Paid: 
+                                        <span id="total-amount">{{ session.total_amount | currency }}</span>
+                                        <br><small class="opacity-75">{{ session.payment_method.title() }} Payment</small>
+                                    {% else %}
+                                        Total Amount: 
+                                        <span id="total-amount">
+                                            {% set time_amount = session.time_charge if session.time_charge else current_charges %}
+                                            {% set total = (time_amount|float if not session.subscription_active else 0) + total_items_amount|float %}
+                                            {{ total | currency }}
+                                        </span>
+                                    {% endif %}
                                 </h5>
                             </div>
                         </div>
@@ -163,55 +169,50 @@
         <!-- Session Orders -->
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h6><i class="bi bi-bag"></i> Orders During Session</h6>
+                <h6><i class="bi bi-bag"></i> Items During Session</h6>
                 {% if session.status == 'active' %}
-                    <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-sm btn-success">
-                        <i class="bi bi-plus"></i> Add Order
+                    <a href="{{ url_for('orders.pos') }}?session_id={{ session.id }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-plus"></i> Add Items
                     </a>
                 {% endif %}
             </div>
             <div class="card-body">
-                {% if session_orders %}
+                {% if session_items %}
                     <div class="table-responsive">
                         <table class="table table-sm">
                             <thead>
                                 <tr>
                                     <th>Time</th>
-                                    <th>Items</th>
-                                    <th>Amount</th>
-                                    <th>Payment</th>
-                                    <th>Actions</th>
+                                    <th>Item</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Total</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for order in session_orders %}
+                                {% for item in session_items %}
                                 <tr>
-                                    <td>{{ order.created_at.strftime('%I:%M %p') }}</td>
-                                    <td>{{ order.items_count }} items</td>
-                                    <td>{{ order.total_amount | currency }}</td>
-                                    <td>
-                                        <span class="badge bg-{{ 'success' if order.payment_status == 'paid' else 'warning' }}">
-                                            {{ order.payment_status.title() }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <a href="{{ url_for('orders.view_order', id=order.id) }}" 
-                                           class="btn btn-sm btn-outline-primary">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                    </td>
+                                    <td>{{ item.created_at.strftime('%I:%M %p') }}</td>
+                                    <td>{{ item.product.name }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>{{ item.unit_price | currency }}</td>
+                                    <td>{{ item.total_price | currency }}</td>
                                 </tr>
                                 {% endfor %}
+                                <tr class="table-info">
+                                    <td colspan="4"><strong>Total Items</strong></td>
+                                    <td><strong>{{ total_items_amount | currency }}</strong></td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
                 {% else %}
                     <div class="text-center py-3">
                         <i class="bi bi-bag text-muted display-4"></i>
-                        <p class="text-muted mt-2">No orders during this session</p>
+                        <p class="text-muted mt-2">No items during this session</p>
                         {% if session.status == 'active' %}
-                            <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-primary">
-                                <i class="bi bi-cart-plus"></i> Add First Order
+                            <a href="{{ url_for('orders.pos') }}?session_id={{ session.id }}" class="btn btn-primary">
+                                <i class="bi bi-cart-plus"></i> Add Items
                             </a>
                         {% endif %}
                     </div>
@@ -267,8 +268,8 @@
                 <button class="btn btn-outline-warning" onclick="pauseSession()">
                     <i class="bi bi-pause"></i> Pause Session
                 </button>
-                <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-outline-success">
-                    <i class="bi bi-cart-plus"></i> Add Order
+                <a href="{{ url_for('orders.pos') }}?session_id={{ session.id }}" class="btn btn-outline-success">
+                    <i class="bi bi-cart-plus"></i> Add Items
                 </a>
                 <hr>
                 <a href="{{ url_for('sessions.checkout', id=session.id) }}" class="btn btn-danger">
@@ -346,10 +347,11 @@ setInterval(function() {
 }, 30000); // Update every 30 seconds
 
 function updateSessionDisplay() {
-    const checkinTime = new Date('{{ session.check_in_time.isoformat() }}');
+    // Parse check-in time as UTC to avoid timezone issues
+    const checkinTime = new Date('{{ session.check_in_time.strftime("%Y-%m-%dT%H:%M:%S.%fZ") }}');
     const now = new Date();
     const diffMs = now - checkinTime;
-    const hours = diffMs / (1000 * 60 * 60);
+    const hours = Math.max(0, diffMs / (1000 * 60 * 60)); // Ensure non-negative
     
     // Update duration
     const durationDisplay = document.getElementById('duration-display');
@@ -362,15 +364,15 @@ function updateSessionDisplay() {
     const timeCharges = document.getElementById('time-charges');
     if (timeCharges) {
         const charges = hours * {{ session.hourly_rate or 0 }};
-        timeCharges.textContent = '$' + charges.toFixed(2);
+        timeCharges.textContent = '{{ config.get_value("currency_symbol", "$") }}' + charges.toFixed(2);
     }
     
     // Update total
     const totalAmount = document.getElementById('total-amount');
     if (totalAmount) {
         const charges = hours * {{ session.hourly_rate or 0 }};
-        const total = charges + {{ total_orders_amount }};
-        totalAmount.textContent = '$' + total.toFixed(2);
+        const total = charges + {{ total_items_amount|float }};
+        totalAmount.textContent = '{{ config.get_value("currency_symbol", "$") }}' + total.toFixed(2);
     }
     {% endif %}
 }

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}About - {{ config.get('LIBRARY_NAME', 'Llanero Library') }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">📚 About {{ config.get('LIBRARY_NAME', 'Llanero Library') }}</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5>Library Management System</h5>
+                            <p class="lead">
+                                Welcome to our modern library management system designed to streamline 
+                                library operations and enhance customer experience.
+                            </p>
+                            
+                            <h6>Key Features:</h6>
+                            <ul>
+                                <li><strong>Customer Management</strong> - Register and manage library customers</li>
+                                <li><strong>Time Tracking</strong> - Accurate check-in/check-out with automatic billing</li>
+                                <li><strong>Subscriptions</strong> - Weekly and monthly subscription plans</li>
+                                <li><strong>Point of Sale</strong> - Manage product sales and inventory</li>
+                                <li><strong>Analytics</strong> - Comprehensive reporting and insights</li>
+                                <li><strong>Financial Management</strong> - Track revenue, expenses, and profits</li>
+                            </ul>
+                            
+                            <h6>Business Hours:</h6>
+                            <p>
+                                Please contact us for current operating hours and policies.
+                            </p>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h5>System Information</h5>
+                                    <hr>
+                                    <p><strong>Version:</strong> 1.0.0</p>
+                                    <p><strong>Built with:</strong> Flask + SQLite</p>
+                                    <p><strong>Theme:</strong> Red & Off-White</p>
+                                    
+                                    <hr>
+                                    <h6>Current Settings</h6>
+                                    <p><small>
+                                        <strong>Hourly Rate:</strong> {{ config.get('DEFAULT_HOURLY_RATE', '5.00') | currency }}<br>
+                                        <strong>Weekly Subscription:</strong> {{ config.get('DEFAULT_WEEKLY_SUBSCRIPTION', '25.00') | currency }}<br>
+                                        <strong>Monthly Subscription:</strong> {{ config.get('DEFAULT_MONTHLY_SUBSCRIPTION', '90.00') | currency }}
+                                    </small></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <h6>🚀 Getting Started</h6>
+                                <p class="mb-0">
+                                    New to the system? Check out our 
+                                    <a href="{{ url_for('main.index') }}" class="alert-link">Dashboard</a> 
+                                    to get started, or visit 
+                                    <a href="{{ url_for('customers.list_customers') }}" class="alert-link">Customer Management</a> 
+                                    to begin managing your library customers.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

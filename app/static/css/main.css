@@ -5,7 +5,7 @@
     --primary-color: #DC143C; /* Crimson Red */
     --secondary-color: #B91C1C; /* Dark Red */
     --success-color: #059669; /* Emerald Green */
-    --info-color: #0284C7; /* Sky Blue */
+    --info-color: #8B5A3C; /* Warm Brown */
     --warning-color: #D97706; /* Amber */
     --danger-color: #DC2626; /* Red */
     --light-bg: #FFFEF7; /* Off-white */
@@ -34,6 +34,48 @@
 
 .border-primary {
     border-color: var(--primary-color) !important;
+}
+
+/* Override Bootstrap info color */
+.bg-info {
+    background-color: var(--info-color) !important;
+}
+
+.text-info {
+    color: var(--info-color) !important;
+}
+
+.btn-info {
+    background-color: var(--info-color);
+    border-color: var(--info-color);
+    color: white;
+}
+
+.btn-info:hover {
+    background-color: #7A4D35;
+    border-color: #7A4D35;
+    color: white;
+}
+
+.btn-outline-info {
+    color: var(--info-color);
+    border-color: var(--info-color);
+}
+
+.btn-outline-info:hover {
+    background-color: var(--info-color);
+    border-color: var(--info-color);
+    color: white;
+}
+
+.border-info {
+    border-color: var(--info-color) !important;
+}
+
+.alert-info {
+    background-color: rgba(139, 90, 60, 0.1);
+    border-color: var(--info-color);
+    color: #6B4423;
 }
 
 /* Card styling */

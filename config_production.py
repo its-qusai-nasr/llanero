@@ -69,8 +69,8 @@ class ProductionConfig:
     
     # Business configuration
     LIBRARY_NAME = os.environ.get('LIBRARY_NAME', 'Llanero Library')
-    CURRENCY_SYMBOL = os.environ.get('CURRENCY_SYMBOL', '$')
-    TIMEZONE = os.environ.get('TIMEZONE', 'UTC')
+    CURRENCY_SYMBOL = os.environ.get('CURRENCY_SYMBOL', 'SYP')
+    TIMEZONE = os.environ.get('TIMEZONE', 'Asia/Damascus')
     
     # Feature flags
     ENABLE_ANALYTICS = os.environ.get('ENABLE_ANALYTICS', 'true').lower() in ['true', 'on', '1']

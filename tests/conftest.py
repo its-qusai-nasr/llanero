@@ -32,29 +32,10 @@ def app():
     with app.app_context():
         db.create_all()
         
-        # Create test configuration
-        config = Config(
-            key='hourly_rate',
-            value='5.00',
-            description='Hourly rate for library usage'
-        )
-        db.session.add(config)
-        
-        config2 = Config(
-            key='weekly_subscription_rate',
-            value='25.00',
-            description='Weekly subscription rate'
-        )
-        db.session.add(config2)
-        
-        config3 = Config(
-            key='monthly_subscription_rate',
-            value='80.00',
-            description='Monthly subscription rate'
-        )
-        db.session.add(config3)
-        
-        db.session.commit()
+        # Create test configuration using set_value method to avoid duplicates
+        Config.set_value('hourly_rate', '5.00', 'Hourly rate for library usage')
+        Config.set_value('weekly_subscription_rate', '25.00', 'Weekly subscription rate')
+        Config.set_value('monthly_subscription_rate', '80.00', 'Monthly subscription rate')
     
     yield app
     

@@ -122,9 +122,9 @@
                 <div class="row">
                     <div class="col-md-4">
                         <h6 class="text-muted">Pricing</h6>
-                        <p class="mb-1"><strong>Hourly Rate:</strong> $5.00/hour</p>
-                        <p class="mb-1"><strong>Weekly Subscription:</strong> $25.00</p>
-                        <p class="mb-0"><strong>Monthly Subscription:</strong> $90.00</p>
+                        <p class="mb-1"><strong>Hourly Rate:</strong> {{ config.get_value("hourly_rate", "5.00") | currency }}/hour</p>
+                        <p class="mb-1"><strong>Weekly Subscription:</strong> {{ config.get_value("weekly_subscription_price", "25.00") | currency }}</p>
+                        <p class="mb-0"><strong>Monthly Subscription:</strong> {{ config.get_value("monthly_subscription_price", "90.00") | currency }}</p>
                     </div>
                     <div class="col-md-4">
                         <h6 class="text-muted">System</h6>

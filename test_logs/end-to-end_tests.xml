@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="25" time="1.464" timestamp="2025-08-26T18:47:44.858099+03:00" hostname="Qusai-Vivobook"><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_main_dashboard_page" time="0.074" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_search_page" time="0.031" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_about_page" time="0.029" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_customer_list_page" time="0.057" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_customer_add_form" time="0.029" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_customer_creation" time="0.071" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_customer_view_page" time="0.052" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_customer_edit_functionality" time="0.043"><failure message="UnboundLocalError: cannot access local variable 'response' where it is not associated with a value">tests/test_comprehensive.py:234: in test_customer_edit_functionality
+    response = client.get(f'/customers/{customer_id}/edit')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1160: in get
+    return self.open(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/testing.py:232: in open
+    response = super().open(
+venv/lib/python3.12/site-packages/werkzeug/test.py:1114: in open
+    response = self.run_wsgi_app(request.environ, buffered=buffered)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:986: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1262: in run_wsgi_app
+    app_rv = app(environ, start_response)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1478: in __call__
+    return self.wsgi_app(environ, start_response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1458: in wsgi_app
+    response = self.handle_exception(e)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1455: in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:869: in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:867: in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:852: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/routes/customers.py:114: in edit_customer
+    return render_template('customers/edit.html', customer=customer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:152: in render_template
+    return _render(app, template, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:133: in _render
+    rv = template.render(context)
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:1295: in render
+    self.environment.handle_exception()
+venv/lib/python3.12/site-packages/jinja2/environment.py:942: in handle_exception
+    raise rewrite_traceback_stack(source=source)
+app/templates/customers/edit.html:1: in top-level template code
+    {% extends "base.html" %}
+app/templates/base.html:130: in top-level template code
+    {% block extra_js %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+app/templates/customers/edit.html:173: in block 'extra_js'
+    form.action = '{{ url_for("customers.delete_customer", id=customer.id) }}';
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1071: in url_for
+    return self.handle_url_build_error(error, endpoint, values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1060: in url_for
+    rv = url_adapter.build(  # type: ignore[union-attr]
+venv/lib/python3.12/site-packages/werkzeug/routing/map.py:919: in build
+    raise BuildError(endpoint, values, method, self)
+E   werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'customers.delete_customer' with values ['id']. Did you mean 'customers.edit_customer' instead?
+
+During handling of the above exception, another exception occurred:
+tests/test_comprehensive.py:249: in test_customer_edit_functionality
+    self.log_fail(test_name, e, f'/customers/{customer_id}/edit', response)
+                                                                  ^^^^^^^^
+E   UnboundLocalError: cannot access local variable 'response' where it is not associated with a value</failure></testcase><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_sessions_list_page" time="0.045" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_customer_checkin_process" time="0.045"><failure message="assert None is not None">tests/test_comprehensive.py:296: in test_customer_checkin_process
+    assert session is not None
+E   assert None is not None</failure></testcase><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_session_view_page" time="0.049"><failure message="UnboundLocalError: cannot access local variable 'session_id' where it is not associated with a value">tests/test_comprehensive.py:311: in test_session_view_page
+    self.test_customer_checkin_process(client)
+tests/test_comprehensive.py:296: in test_customer_checkin_process
+    assert session is not None
+E   assert None is not None
+
+During handling of the above exception, another exception occurred:
+tests/test_comprehensive.py:318: in test_session_view_page
+    self.log_fail(test_name, e, f'/sessions/{session_id}', response)
+                                             ^^^^^^^^^^
+E   UnboundLocalError: cannot access local variable 'session_id' where it is not associated with a value</failure></testcase><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_orders_list_page" time="0.046" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_order_creation_page" time="0.036" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_pos_system_page" time="0.040" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_reports_dashboard" time="0.050"><failure message="UnboundLocalError: cannot access local variable 'response' where it is not associated with a value">tests/test_comprehensive.py:374: in test_reports_dashboard
+    response = client.get('/reports/')
+               ^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1160: in get
+    return self.open(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/testing.py:232: in open
+    response = super().open(
+venv/lib/python3.12/site-packages/werkzeug/test.py:1114: in open
+    response = self.run_wsgi_app(request.environ, buffered=buffered)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:986: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1262: in run_wsgi_app
+    app_rv = app(environ, start_response)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1478: in __call__
+    return self.wsgi_app(environ, start_response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1458: in wsgi_app
+    response = self.handle_exception(e)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1455: in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:869: in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:867: in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:852: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/routes/reports.py:40: in dashboard
+    return render_template('reports/dashboard.html', stats=stats, chart_data=chart_data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:152: in render_template
+    return _render(app, template, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:133: in _render
+    rv = template.render(context)
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:1295: in render
+    self.environment.handle_exception()
+venv/lib/python3.12/site-packages/jinja2/environment.py:942: in handle_exception
+    raise rewrite_traceback_stack(source=source)
+app/templates/reports/dashboard.html:1: in top-level template code
+    {% extends "base.html" %}
+app/templates/base.html:111: in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+app/templates/reports/dashboard.html:66: in block 'content'
+    &lt;a href="{{ url_for('reports.revenue_report') }}" class="btn btn-success ms-2"&gt;
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1071: in url_for
+    return self.handle_url_build_error(error, endpoint, values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1060: in url_for
+    rv = url_adapter.build(  # type: ignore[union-attr]
+venv/lib/python3.12/site-packages/werkzeug/routing/map.py:919: in build
+    raise BuildError(endpoint, values, method, self)
+E   werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'reports.revenue_report'. Did you mean 'reports.revenue_reports' instead?
+
+During handling of the above exception, another exception occurred:
+tests/test_comprehensive.py:378: in test_reports_dashboard
+    self.log_fail(test_name, e, '/reports/', response)
+                                             ^^^^^^^^
+E   UnboundLocalError: cannot access local variable 'response' where it is not associated with a value</failure></testcase><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_revenue_reports" time="0.054" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_analytics_page" time="0.026"><failure message="UnboundLocalError: cannot access local variable 'response' where it is not associated with a value">tests/test_comprehensive.py:400: in test_analytics_page
+    response = client.get('/reports/analytics')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1160: in get
+    return self.open(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/testing.py:232: in open
+    response = super().open(
+venv/lib/python3.12/site-packages/werkzeug/test.py:1114: in open
+    response = self.run_wsgi_app(request.environ, buffered=buffered)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:986: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1262: in run_wsgi_app
+    app_rv = app(environ, start_response)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1478: in __call__
+    return self.wsgi_app(environ, start_response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1458: in wsgi_app
+    response = self.handle_exception(e)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1455: in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:869: in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:867: in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:852: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/routes/reports.py:320: in analytics
+    return render_template('reports/analytics.html',
+venv/lib/python3.12/site-packages/flask/templating.py:151: in render_template
+    template = app.jinja_env.get_or_select_template(template_name_or_list)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:1087: in get_or_select_template
+    return self.get_template(template_name_or_list, parent, globals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:1016: in get_template
+    return self._load_template(name, globals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:975: in _load_template
+    template = self.loader.load(self, name, self.make_globals(globals))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/loaders.py:126: in load
+    source, filename, uptodate = self.get_source(environment, name)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:65: in get_source
+    return self._get_source_fast(environment, template)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:99: in _get_source_fast
+    raise TemplateNotFound(template)
+E   jinja2.exceptions.TemplateNotFound: reports/analytics.html
+
+During handling of the above exception, another exception occurred:
+tests/test_comprehensive.py:404: in test_analytics_page
+    self.log_fail(test_name, e, '/reports/analytics', response)
+                                                      ^^^^^^^^
+E   UnboundLocalError: cannot access local variable 'response' where it is not associated with a value</failure></testcase><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_settings_page" time="0.028" /><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_categories_management" time="0.027"><failure message="UnboundLocalError: cannot access local variable 'response' where it is not associated with a value">tests/test_comprehensive.py:430: in test_categories_management
+    response = client.get('/config/categories')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1160: in get
+    return self.open(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/testing.py:232: in open
+    response = super().open(
+venv/lib/python3.12/site-packages/werkzeug/test.py:1114: in open
+    response = self.run_wsgi_app(request.environ, buffered=buffered)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:986: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/werkzeug/test.py:1262: in run_wsgi_app
+    app_rv = app(environ, start_response)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1478: in __call__
+    return self.wsgi_app(environ, start_response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1458: in wsgi_app
+    response = self.handle_exception(e)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:1455: in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:869: in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:867: in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/app.py:852: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/routes/config.py:43: in manage_categories
+    return render_template('config/categories.html', categories=categories)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:151: in render_template
+    template = app.jinja_env.get_or_select_template(template_name_or_list)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:1087: in get_or_select_template
+    return self.get_template(template_name_or_list, parent, globals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:1016: in get_template
+    return self._load_template(name, globals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/environment.py:975: in _load_template
+    template = self.loader.load(self, name, self.make_globals(globals))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/jinja2/loaders.py:126: in load
+    source, filename, uptodate = self.get_source(environment, name)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:65: in get_source
+    return self._get_source_fast(environment, template)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/flask/templating.py:99: in _get_source_fast
+    raise TemplateNotFound(template)
+E   jinja2.exceptions.TemplateNotFound: config/categories.html
+
+During handling of the above exception, another exception occurred:
+tests/test_comprehensive.py:434: in test_categories_management
+    self.log_fail(test_name, e, '/config/categories', response)
+                                                      ^^^^^^^^
+E   UnboundLocalError: cannot access local variable 'response' where it is not associated with a value</failure></testcase><testcase classname="tests.test_comprehensive.TestComprehensiveEndpoints" name="test_products_management" time="0.047" /><testcase classname="tests.test_comprehensive.TestBusinessWorkflows" name="test_complete_customer_lifecycle" time="0.042"><failure message="assert None is not None">tests/test_comprehensive.py:486: in test_complete_customer_lifecycle
+    assert session is not None
+E   assert None is not None</failure></testcase><testcase classname="tests.test_comprehensive.TestBusinessWorkflows" name="test_subscription_workflow" time="0.047" /><testcase classname="tests.test_comprehensive.TestBusinessWorkflows" name="test_financial_reporting_workflow" time="0.058" /><testcase classname="tests.test_comprehensive.TestErrorHandling" name="test_404_errors" time="0.026" /><testcase classname="tests.test_comprehensive.TestErrorHandling" name="test_invalid_customer_data" time="0.027" /></testsuite></testsuites>

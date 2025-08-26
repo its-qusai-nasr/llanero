@@ -89,6 +89,11 @@
                 </a>
             </div>
         </div>
+        
+        <!-- Session Mode Indicator -->
+        <div id="session-indicator" class="alert alert-info d-none mb-3">
+            <i class="bi bi-clock"></i> <strong>Session Mode:</strong> Adding items to active session for <span id="session-customer-name"></span>
+        </div>
     </div>
 </div>
 
@@ -524,9 +529,14 @@ function processSale() {
     const paymentMethod = document.getElementById('payment-method').value;
     const total = cart.reduce((sum, item) => sum + item.total, 0);
     
+    // Get session_id from URL if present
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('session_id');
+    
     // Prepare order data
     const orderData = {
         customer_id: selectedCustomer ? selectedCustomer.id : null,
+        session_id: sessionId ? parseInt(sessionId) : null,
         payment_method: paymentMethod,
         items: cart.map(item => ({
             product_id: item.productId,
@@ -661,6 +671,22 @@ document.addEventListener('keydown', function(e) {
         if (!document.getElementById('hold-sale').disabled) {
             holdSale();
         }
+    }
+});
+
+// Initialize session mode indicator
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('session_id');
+    
+    if (sessionId) {
+        // Show session indicator
+        const indicator = document.getElementById('session-indicator');
+        indicator.classList.remove('d-none');
+        
+        // Try to get session info (you might want to add an endpoint for this)
+        // For now, we'll just show the session ID
+        document.getElementById('session-customer-name').textContent = `Session ID: ${sessionId}`;
     }
 });
 </script>

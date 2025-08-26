@@ -167,6 +167,16 @@
 <script>
 let selectedCustomer = null;
 
+// Auto-select customer if passed from "Add & Check-in"
+{% if selected_customer %}
+document.addEventListener('DOMContentLoaded', function() {
+    selectCustomer('{{ selected_customer.id }}', '{{ selected_customer.full_name }}');
+    
+    // Show success message that customer was added
+    LlaneroApp.showNotification('Customer added successfully! Ready to check-in.', 'success');
+});
+{% endif %}
+
 // Handle customer search result selection
 document.addEventListener('searchResultSelected', function(e) {
     if (e.detail.type === 'customers') {

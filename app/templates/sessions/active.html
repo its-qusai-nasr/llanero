@@ -227,7 +227,7 @@ setInterval(refreshTimers, 30000);
 
 function refreshTimers() {
     {% for session in sessions %}
-    updateSessionTimer({{ session.id }}, '{{ session.check_in_time.isoformat() }}', {{ session.hourly_rate or 0 }}, {{ 'true' if session.subscription_active else 'false' }});
+    updateSessionTimer({{ session.id }}, '{{ session.check_in_time.strftime("%Y-%m-%dT%H:%M:%S.%fZ") }}', {{ session.hourly_rate or 0 }}, {{ 'true' if session.subscription_active else 'false' }});
     {% endfor %}
 }
 
@@ -249,7 +249,7 @@ function updateSessionTimer(sessionId, checkinTime, hourlyRate, isSubscriber) {
         const chargesElement = document.getElementById(`charges-${sessionId}`);
         if (chargesElement) {
             const charges = hours * hourlyRate;
-            chargesElement.textContent = `$${charges.toFixed(2)}`;
+            chargesElement.textContent = `{{ config.get_value("currency_symbol", "$") }}${charges.toFixed(2)}`;
         }
     }
 }

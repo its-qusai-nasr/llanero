@@ -21,7 +21,7 @@
 .category-utilities { background-color: #DC143C; }
 .category-inventory { background-color: #059669; }
 .category-maintenance { background-color: #D97706; }
-.category-marketing { background-color: #0284C7; }
+.category-marketing { background-color: #8B5A3C; }
 .category-other { background-color: #6B7280; }
 
 .chart-container {
@@ -447,12 +447,12 @@
 const chartColors = {
     revenue: '#059669',
     expenses: '#DC2626',
-    profit: '#0284C7',
+    profit: '#8B5A3C',
     categories: {
         utilities: '#DC143C',
         inventory: '#059669',
         maintenance: '#D97706',
-        marketing: '#0284C7',
+        marketing: '#8B5A3C',
         other: '#6B7280'
     }
 };
@@ -504,7 +504,7 @@ const profitTrendChart = new Chart(profitTrendCtx, {
             y: {
                 ticks: {
                     callback: function(value) {
-                        return '$' + value.toFixed(2);
+                        return '{{ config.get_value("currency_symbol", "$") }}' + value.toFixed(2);
                     }
                 }
             }

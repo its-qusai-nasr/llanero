@@ -321,7 +321,7 @@
                                 <th>{{ subscription_revenue | currency }}</th>
                                 <th><strong>{{ total_revenue | currency }}</strong></th>
                                 <th>{{ total_customers }}</th>
-                                <th>{{ (total_revenue / total_customers) | currency if total_customers > 0 else '$0.00' }}</th>
+                                <th>{{ (total_revenue / total_customers) | currency if total_customers > 0 else config.get_value("currency_symbol", "$") + "0.00" }}</th>
                                 <th>-</th>
                             </tr>
                         </tfoot>
@@ -342,7 +342,7 @@ const chartColors = {
     primary: '#DC143C',
     secondary: '#B91C1C',
     success: '#059669',
-    info: '#0284C7',
+    info: '#8B5A3C',
     warning: '#D97706'
 };
 
@@ -391,7 +391,7 @@ let revenueChart = new Chart(revenueCtx, {
                 beginAtZero: true,
                 ticks: {
                     callback: function(value) {
-                        return '$' + value.toFixed(2);
+                        return '{{ config.get_value("currency_symbol", "$") }}' + value.toFixed(2);
                     }
                 }
             }

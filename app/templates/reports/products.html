@@ -109,7 +109,7 @@
                 <i class="bi bi-currency-dollar text-success display-6"></i>
                 <h3 class="text-success mt-2">{{ top_revenue_product.name if top_revenue_product else 'N/A' }}</h3>
                 <h6 class="text-muted">Top Revenue</h6>
-                <small class="text-muted">{{ top_revenue_product.revenue | currency if top_revenue_product else '$0.00' }}</small>
+                <small class="text-muted">{{ top_revenue_product.revenue | currency if top_revenue_product else config.get_value("currency_symbol", "$") + "0.00" }}</small>
             </div>
         </div>
     </div>
@@ -451,7 +451,7 @@ const chartColors = {
     primary: '#DC143C',
     secondary: '#B91C1C',
     success: '#059669',
-    info: '#0284C7',
+    info: '#8B5A3C',
     warning: '#D97706'
 };
 

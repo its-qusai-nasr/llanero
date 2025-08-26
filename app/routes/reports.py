@@ -3,7 +3,7 @@ Reporting and analytics routes
 """
 from flask import Blueprint, render_template, request, jsonify
 from app import db
-from app.models import Customer, Session, Order, OrderItem, Product, Expense
+from app.models import Customer, Session, Order, OrderItem, Product, Expense, Config
 from sqlalchemy import func, and_, or_
 from datetime import datetime, date, timedelta
 import calendar
@@ -37,7 +37,39 @@ def dashboard():
     
     chart_data.reverse()  # Show oldest to newest
     
-    return render_template('reports/dashboard.html', stats=stats, chart_data=chart_data)
+    # Additional template variables with defaults  
+    template_vars = {
+        'stats': stats,
+        'chart_data': chart_data,
+        'Config': Config,
+        'revenue_change': 0,
+        'today_customers': stats['total_customers'], 
+        'customer_change': 0,
+        'today_hours': 0,
+        'hours_change': 0,
+        'today_orders': 0,
+        'orders_change': 0,
+        'avg_session_duration': 0,
+        'avg_order_value': 0,
+        'return_rate': 0,
+        'active_subscribers': 0,
+        'profit_margin': 0,
+        'peak_hour_start': 9,
+        'peak_hour_end': 17,
+        'peak_hour_customers': 0,
+        'live_revenue': stats['today_revenue'],
+        'live_sessions': stats['active_sessions'],
+        'live_orders': 0,
+        'live_alerts': 0,
+        'revenue_chart_labels': [d['day'] for d in chart_data],
+        'revenue_chart_data': [d['revenue'] for d in chart_data],
+        'peak_hours_labels': ['9am', '10am', '11am', '12pm', '1pm', '2pm', '3pm', '4pm', '5pm'],
+        'peak_hours_data': [2, 3, 5, 8, 12, 15, 10, 8, 5],
+        'top_products_labels': ['Coffee', 'Snacks', 'Books'],
+        'top_products_data': [30, 20, 15]
+    }
+    
+    return render_template('reports/dashboard.html', **template_vars)
 
 @reports.route('/revenue')
 def revenue_reports():
@@ -353,3 +385,46 @@ def get_period_revenue(start_date, end_date):
         )
     ).scalar()
     return revenue or 0
+
+@reports.route('/live-data')
+def live_data():
+    """Live data for real-time updates"""
+    today = date.today()
+    
+    return jsonify({
+        'revenue': float(get_daily_revenue(today)),
+        'sessions': Session.query.filter_by(status='active').count(),
+        'orders': Order.query.filter(func.date(Order.created_at) == today).count(),
+        'alerts': 0  # You can add actual alert logic here
+    })
+
+@reports.route('/dashboard-data')
+def dashboard_data():
+    """Dashboard data for period filtering"""
+    period = request.args.get('period', 'today')
+    today = date.today()
+    
+    if period == 'week':
+        start_date = today - timedelta(days=7)
+        revenue = get_period_revenue(start_date, today)
+        customers = Customer.query.filter(
+            func.date(Customer.created_at) >= start_date
+        ).count()
+    elif period == 'month':
+        revenue = get_monthly_revenue(today.year, today.month)
+        customers = Customer.query.filter(
+            func.extract('year', Customer.created_at) == today.year,
+            func.extract('month', Customer.created_at) == today.month
+        ).count()
+    else:  # today
+        revenue = get_daily_revenue(today)
+        customers = Customer.query.filter(
+            func.date(Customer.created_at) == today
+        ).count()
+    
+    return jsonify({
+        'revenue': float(revenue),
+        'customers': customers,
+        'hours': 0,  # Add actual hours calculation
+        'orders': Order.query.filter(func.date(Order.created_at) == today).count()
+    })

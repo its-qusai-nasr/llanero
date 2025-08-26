@@ -32,7 +32,7 @@
                     <div class="col-md-6">
                         <h4>{{ session.customer.full_name }}</h4>
                         <p class="text-muted">{{ session.customer.mobile_number }}</p>
-                        
+
                         <div class="row g-2">
                             <div class="col-sm-6">
                                 <strong>Check-in:</strong><br>
@@ -44,20 +44,20 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="col-md-6">
                         {% if session.subscription_active %}
-                            <div class="alert alert-success">
-                                <i class="bi bi-star"></i>
-                                <strong>Active Subscriber</strong><br>
-                                {{ session.customer.subscription_type.title() }} subscription - Free library time!
-                            </div>
+                        <div class="alert alert-success">
+                            <i class="bi bi-star"></i>
+                            <strong>Active Subscriber</strong><br>
+                            {{ session.customer.subscription_type.title() }} subscription - Free library time!
+                        </div>
                         {% else %}
-                            <div class="alert alert-info">
-                                <i class="bi bi-clock"></i>
-                                <strong>Hourly Customer</strong><br>
-                                Rate: {{ session.hourly_rate | currency }}/hour
-                            </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-clock"></i>
+                            <strong>Hourly Customer</strong><br>
+                            Rate: {{ session.hourly_rate | currency }}/hour
+                        </div>
                         {% endif %}
                     </div>
                 </div>
@@ -79,48 +79,68 @@
                                 <td>
                                     <strong>Library Time</strong>
                                     {% if session.subscription_active %}
-                                        <br><small class="text-success">Covered by subscription</small>
+                                    <br><small class="text-success">Covered by subscription</small>
                                     {% endif %}
                                 </td>
                                 <td>{{ session.duration_hours }}h</td>
                                 <td>
                                     {% if session.subscription_active %}
-                                        <span class="text-success">Free</span>
+                                    <span class="text-success">Free</span>
                                     {% else %}
-                                        {{ session.hourly_rate | currency }}
+                                    {{ session.hourly_rate | currency }}
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if session.subscription_active %}
-                                        <span class="text-success">{{ 0.00 | currency }}</span>
+                                    <span class="text-success">{{ 0.00 | currency }}</span>
                                     {% else %}
-                                        <strong>{{ time_charges | currency }}</strong>
+                                    <strong>{{ time_charges | currency }}</strong>
                                     {% endif %}
                                 </td>
                             </tr>
-                            
-                            <!-- Orders -->
-                            {% if orders_total > 0 %}
-                                <tr>
-                                    <td colspan="4" class="table-secondary">
-                                        <strong><i class="bi bi-bag"></i> Orders & Purchases</strong>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Snacks & Beverages</td>
-                                    <td>{{ session.orders.count() }} orders</td>
-                                    <td>-</td>
-                                    <td><strong>{{ orders_total | currency }}</strong></td>
-                                </tr>
+
+                            <!-- Items -->
+                            {% if items_total > 0 %}
+                            <tr>
+                                <td colspan="4" class="table-secondary">
+                                    <strong><i class="bi bi-bag"></i> Items & Purchases</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Snacks & Beverages</td>
+                                <td>{{ session.items_count }} items</td>
+                                <td>-</td>
+                                <td><strong>{{ items_total | currency }}</strong></td>
+                            </tr>
                             {% endif %}
-                            
-                            <!-- Total -->
+
+                            <!-- Subtotal -->
+                            <tr>
+                                <td colspan="3"><strong>SUBTOTAL</strong></td>
+                                <td><strong>{{ total_amount | currency }}</strong></td>
+                            </tr>
+
+                            <!-- Discount -->
+                            <tr id="discount-row" style="display: none;">
+                                <td colspan="3"><strong class="text-success">DISCOUNT</strong></td>
+                                <td><strong class="text-success" id="discount-display">-{{ 0.00 | currency }}</strong>
+                                </td>
+                            </tr>
+
+                            <!-- Final Total -->
                             <tr class="table-primary">
                                 <td colspan="3"><strong>TOTAL DUE</strong></td>
-                                <td><strong class="fs-4">{{ total_amount | currency }}</strong></td>
+                                <td><strong class="fs-4" id="final-total">{{ total_amount | currency }}</strong></td>
                             </tr>
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Unified Payment Info -->
+                <div class="alert alert-info mb-3">
+                    <h6><i class="bi bi-info-circle"></i> Unified Payment</h6>
+                    <p class="mb-0">This payment covers <strong>all session charges</strong> including library time and
+                        any items purchased during this session.</p>
                 </div>
 
                 <!-- Payment Form -->
@@ -135,45 +155,47 @@
                                 <option value="account">Account Credit</option>
                             </select>
                         </div>
-                        
+
                         <div class="col-md-6">
-                            <label for="amount_received" class="form-label">Amount Received</label>
+                            <label for="discount_amount" class="form-label">Discount Amount (Optional)</label>
                             <div class="input-group">
                                 <span class="input-group-text">{{ CURRENCY_SYMBOL }}</span>
-                                <input type="number" step="0.01" class="form-control" id="amount_received" 
-                                       name="amount_received" value="{{ total_amount }}" min="0">
+                                <input type="number" step="0.01" class="form-control" id="discount_amount"
+                                    name="discount_amount" value="0" min="0" max="{{ total_amount }}"
+                                    placeholder="0.00">
                             </div>
-                            <div class="form-text">
-                                Change: <span id="change-amount">{{ 0.00 | currency }}</span>
+                            <div class="form-text text-muted">
+                                Enter discount amount to reduce the total bill
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- Notes -->
                     <div class="mb-4">
                         <label for="notes" class="form-label">Checkout Notes (Optional)</label>
-                        <textarea class="form-control" id="notes" name="notes" rows="2" 
-                                  placeholder="Any notes about the checkout..."></textarea>
+                        <textarea class="form-control" id="notes" name="notes" rows="2"
+                            placeholder="Any notes about the checkout..."></textarea>
                     </div>
-                    
+
                     <!-- Action Buttons -->
                     <div class="d-flex justify-content-between">
-                        <a href="{{ url_for('sessions.view_session', id=session.id) }}" class="btn btn-outline-secondary">
+                        <a href="{{ url_for('sessions.view_session', id=session.id) }}"
+                            class="btn btn-outline-secondary">
                             <i class="bi bi-x-circle"></i> Cancel Checkout
                         </a>
-                        
+
                         <div>
                             {% if total_amount == 0 %}
-                                <button type="submit" class="btn btn-success btn-lg">
-                                    <i class="bi bi-check-circle"></i> Complete Free Checkout
-                                </button>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle"></i> Complete Free Checkout
+                            </button>
                             {% else %}
-                                <button type="button" class="btn btn-outline-warning me-2" onclick="addToAccount()">
-                                    <i class="bi bi-credit-card"></i> Add to Account
-                                </button>
-                                <button type="submit" class="btn btn-success btn-lg">
-                                    <i class="bi bi-currency-dollar"></i> Process Payment
-                                </button>
+                            <button type="button" class="btn btn-outline-warning me-2" onclick="addToAccount()">
+                                <i class="bi bi-credit-card"></i> Add to Account
+                            </button>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-currency-dollar"></i> Process Payment
+                            </button>
                             {% endif %}
                         </div>
                     </div>
@@ -181,7 +203,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- Session Summary Sidebar -->
     <div class="col-md-4">
         <!-- Customer Info -->
@@ -194,7 +216,7 @@
                     <i class="bi bi-person-circle display-3 text-primary"></i>
                     <h5 class="mt-2">{{ session.customer.full_name }}</h5>
                 </div>
-                
+
                 <div class="row text-center mb-3">
                     <div class="col-6">
                         <strong>Current Total</strong><br>
@@ -205,80 +227,61 @@
                         <span class="text-info">{{ session.customer.total_hours }}h</span>
                     </div>
                 </div>
-                
+
                 <div class="row text-center">
                     <div class="col-12">
                         <strong>After Checkout</strong><br>
                         <span class="text-success">
-                            {{ (session.customer.total_spent + total_amount) | currency }}
+                            {{ (session.customer.total_spent|float + total_amount) | currency }}
                         </span>
                     </div>
                 </div>
             </div>
         </div>
-        
+
         <!-- Quick Actions -->
         <div class="card mb-3">
             <div class="card-header">
                 <h6><i class="bi bi-lightning"></i> Quick Actions</h6>
             </div>
             <div class="card-body d-grid gap-2">
-                {% if orders_total == 0 %}
-                    <a href="{{ url_for('orders.create_order', session_id=session.id) }}" class="btn btn-outline-info">
-                        <i class="bi bi-cart-plus"></i> Add Order Before Checkout
-                    </a>
+                {% if items_total == 0 %}
+                <a href="{{ url_for('orders.pos') }}?session_id={{ session.id }}" class="btn btn-outline-info">
+                    <i class="bi bi-cart-plus"></i> Add Items via POS
+                </a>
                 {% endif %}
-                
+
                 <button class="btn btn-outline-warning" onclick="printReceipt()">
                     <i class="bi bi-printer"></i> Print Receipt
                 </button>
-                
+
                 <button class="btn btn-outline-secondary" onclick="emailReceipt()">
                     <i class="bi bi-envelope"></i> Email Receipt
                 </button>
             </div>
         </div>
-        
-        <!-- Payment Calculator -->
+
+        <!-- Payment Summary -->
         <div class="card">
             <div class="card-header">
-                <h6><i class="bi bi-calculator"></i> Payment Calculator</h6>
+                <h6><i class="bi bi-calculator"></i> Payment Summary</h6>
             </div>
             <div class="card-body">
                 <div class="mb-2">
-                    <strong>Amount Due:</strong> 
+                    <strong>Subtotal:</strong>
                     <span class="float-end">{{ total_amount | currency }}</span>
                 </div>
-                
-                <div class="mb-2">
-                    <strong>Amount Received:</strong> 
-                    <span class="float-end" id="received-display">{{ total_amount | currency }}</span>
+
+                <div class="mb-2" id="discount-summary" style="display: none;">
+                    <strong class="text-success">Discount:</strong>
+                    <span class="float-end text-success" id="discount-summary-amount">-{{ 0.00 | currency }}</span>
                 </div>
-                
+
                 <hr>
-                
+
                 <div class="mb-2">
-                    <strong>Change Due:</strong> 
-                    <span class="float-end text-success" id="change-display">{{ 0.00 | currency }}</span>
-                </div>
-                
-                <!-- Quick Amount Buttons -->
-                <div class="row g-1 mt-3">
-                    <div class="col-4">
-                        <button class="btn btn-outline-secondary btn-sm w-100" onclick="setAmount({{ total_amount }})">
-                            Exact
-                        </button>
-                    </div>
-                    <div class="col-4">
-                        <button class="btn btn-outline-secondary btn-sm w-100" onclick="setAmount({{ (total_amount + 5)|round|int }})">
-                            +$5
-                        </button>
-                    </div>
-                    <div class="col-4">
-                        <button class="btn btn-outline-secondary btn-sm w-100" onclick="setAmount({{ (total_amount + 10)|round|int }})">
-                            +$10
-                        </button>
-                    </div>
+                    <strong class="fs-5">Final Total:</strong>
+                    <span class="float-end fs-5 text-primary" id="final-summary-total">{{ total_amount | currency }}</span>
                 </div>
             </div>
         </div>
@@ -289,103 +292,101 @@
 
 {% block extra_js %}
 <script>
-const totalAmount = {{ total_amount }};
+    const totalAmount = parseFloat('{{ total_amount }}');
+    const currencySymbol = '{{ CURRENCY_SYMBOL }}';
 
-// Calculate change
-function updateChange() {
-    const received = parseFloat(document.getElementById('amount_received').value) || 0;
-    const change = received - totalAmount;
-    
-    document.getElementById('change-amount').textContent = '$' + Math.max(0, change).toFixed(2);
-    document.getElementById('received-display').textContent = '$' + received.toFixed(2);
-    document.getElementById('change-display').textContent = '$' + Math.max(0, change).toFixed(2);
-    
-    // Update change display color
-    const changeDisplay = document.getElementById('change-display');
-    if (change < 0) {
-        changeDisplay.className = 'float-end text-danger';
-    } else {
-        changeDisplay.className = 'float-end text-success';
+    // Update discount and totals
+    function updateDiscount() {
+        const discountAmount = parseFloat(document.getElementById('discount_amount').value) || 0;
+        const finalTotal = Math.max(0, totalAmount - discountAmount);
+
+        // Update main table
+        if (discountAmount > 0) {
+            document.getElementById('discount-row').style.display = 'table-row';
+            document.getElementById('discount-display').textContent = '-' + currencySymbol + discountAmount.toFixed(2);
+        } else {
+            document.getElementById('discount-row').style.display = 'none';
+        }
+        
+        document.getElementById('final-total').textContent = currencySymbol + finalTotal.toFixed(2);
+
+        // Update sidebar summary
+        if (discountAmount > 0) {
+            document.getElementById('discount-summary').style.display = 'block';
+            document.getElementById('discount-summary-amount').textContent = '-' + currencySymbol + discountAmount.toFixed(2);
+        } else {
+            document.getElementById('discount-summary').style.display = 'none';
+        }
+        
+        document.getElementById('final-summary-total').textContent = currencySymbol + finalTotal.toFixed(2);
     }
-}
 
-// Set specific amount
-function setAmount(amount) {
-    document.getElementById('amount_received').value = amount.toFixed(2);
-    updateChange();
-}
+    // Event listeners
+    document.getElementById('discount_amount').addEventListener('input', updateDiscount);
 
-// Event listeners
-document.getElementById('amount_received').addEventListener('input', updateChange);
+    // Form submission
+    document.getElementById('checkoutForm').addEventListener('submit', function (e) {
+        // Show loading state
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing...';
+        submitBtn.disabled = true;
+    });
 
-// Form submission
-document.getElementById('checkoutForm').addEventListener('submit', function(e) {
-    const received = parseFloat(document.getElementById('amount_received').value) || 0;
-    
-    if (received < totalAmount) {
-        e.preventDefault();
-        alert('Amount received cannot be less than the total due.');
-        return;
-    }
-    
-    // Show loading state
-    const submitBtn = this.querySelector('button[type="submit"]');
-    const originalText = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing...';
-    submitBtn.disabled = true;
-});
-
-function addToAccount() {
-    if (confirm('Add this amount to customer account instead of collecting payment now?')) {
-        // Create a form for account payment
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.innerHTML = `
+    function addToAccount() {
+        if (confirm('Add this amount to customer account instead of collecting payment now?')) {
+            // Create a form for account payment
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.innerHTML = `
             <input type="hidden" name="payment_method" value="account">
             <input type="hidden" name="add_to_account" value="1">
             <input type="hidden" name="notes" value="Added to customer account">
         `;
-        document.body.appendChild(form);
-        form.submit();
+            document.body.appendChild(form);
+            form.submit();
+        }
     }
-}
 
-function printReceipt() {
-    // Open print dialog for receipt
-    window.print();
-}
-
-function emailReceipt() {
-    const email = '{{ session.customer.email }}';
-    if (!email) {
-        alert('No email address on file for this customer.');
-        return;
+    function printReceipt() {
+        // Open print dialog for receipt
+        window.print();
     }
-    
-    if (confirm(`Send receipt to ${email}?`)) {
-        // Implementation for email receipt
-        console.log('Email receipt to:', email);
-        LlaneroApp.showNotification('Receipt sent to ' + email, 'success');
-    }
-}
 
-// Initialize
-document.addEventListener('DOMContentLoaded', function() {
-    updateChange();
-});
+    function emailReceipt() {
+        const email = '{{ session.customer.email }}';
+        if (!email) {
+            alert('No email address on file for this customer.');
+            return;
+        }
+
+        if (confirm(`Send receipt to ${email}?`)) {
+            // Implementation for email receipt
+            console.log('Email receipt to:', email);
+            LlaneroApp.showNotification('Receipt sent to ' + email, 'success');
+        }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function () {
+        updateChange();
+    });
 </script>
 
 <!-- Print-specific styles -->
 <style media="print">
-    .btn, .card-header, nav, footer {
+    .btn,
+    .card-header,
+    nav,
+    footer {
         display: none !important;
     }
-    
+
     .card {
         border: none !important;
         box-shadow: none !important;
     }
-    
+
     body {
         background: white !important;
     }

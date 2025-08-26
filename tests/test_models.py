@@ -18,9 +18,13 @@ class TestCustomerModel:
     def test_create_customer(self, app):
         """Test creating a new customer."""
         with app.app_context():
+            # Use a unique mobile number for each test run
+            import time
+            unique_mobile = f'123456{int(time.time() * 1000) % 10000:04d}'
+            
             customer = Customer(
                 full_name='Test User',
-                mobile_number='1234567890',
+                mobile_number=unique_mobile,
                 email='test@example.com'
             )
             db.session.add(customer)
@@ -28,8 +32,8 @@ class TestCustomerModel:
             
             assert customer.id is not None
             assert customer.full_name == 'Test User'
-            assert customer.mobile_number == '1234567890'
-            assert customer.is_active is True
+            assert customer.mobile_number == unique_mobile
+            assert customer.subscription_status == 'inactive'  # Default status
             assert customer.created_at is not None
     
     def test_customer_subscription_properties(self, app, sample_customer_with_subscription):
