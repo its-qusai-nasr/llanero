@@ -136,6 +136,7 @@
 {% block extra_js %}
 <script>
 const hourlyRate = parseFloat('{{ config.get_value("hourly_rate", "5.00") }}');
+const currencySymbol = '{{ config.get_value("currency_symbol", "SYP") }}';
 
 function setHours(hours) {
     const input = document.getElementById('hours');
@@ -148,21 +149,14 @@ function updatePreview() {
     const hours = parseFloat(document.getElementById('hours').value) || 0;
     const additionalCost = hours * hourlyRate;
     
-    document.getElementById('preview-cost').textContent = 
-        additionalCost.toLocaleString('en-US', {
-            style: 'currency',
-            currency: '{{ CURRENCY_CODE }}',
-            minimumFractionDigits: 2
-        });
+    // Format cost with currency symbol
+    const formattedCost = currencySymbol + additionalCost.toFixed(2);
+    document.getElementById('preview-cost').textContent = formattedCost;
     
     // Update submit button text with cost
     const submitBtn = document.getElementById('submit-btn');
     if (hours > 0) {
-        submitBtn.innerHTML = `<i class="bi bi-plus-circle"></i> Add ${hours.toFixed(1)} hours (${additionalCost.toLocaleString('en-US', {
-            style: 'currency',
-            currency: '{{ CURRENCY_CODE }}',
-            minimumFractionDigits: 2
-        })})`;
+        submitBtn.innerHTML = `<i class="bi bi-plus-circle"></i> Add ${hours.toFixed(1)} hours (${formattedCost})`;
     } else {
         submitBtn.innerHTML = '<i class="bi bi-plus-circle"></i> Add Time to Session';
     }

@@ -154,7 +154,7 @@
                                         Total Amount: 
                                         <span id="total-amount">
                                             {% set time_amount = session.time_charge if session.time_charge else current_charges %}
-                                            {% set total = (time_amount|float if not session.subscription_active else 0) + total_items_amount|float %}
+                                            {% set total = (time_amount if not session.subscription_active else 0) + total_items_amount %}
                                             {{ total | currency }}
                                         </span>
                                     {% endif %}
@@ -371,7 +371,7 @@ function updateSessionDisplay() {
     const totalAmount = document.getElementById('total-amount');
     if (totalAmount) {
         const charges = hours * {{ session.hourly_rate or 0 }};
-        const total = charges + {{ total_items_amount|float }};
+        const total = charges + {{ total_items_amount }};
         totalAmount.textContent = '{{ config.get_value("currency_symbol", "SYP") }}' + total.toFixed(2);
     }
     {% endif %}

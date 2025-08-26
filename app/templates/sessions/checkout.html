@@ -232,7 +232,7 @@
                     <div class="col-12">
                         <strong>After Checkout</strong><br>
                         <span class="text-success">
-                            {{ (session.customer.total_spent|float + total_amount) | currency }}
+                            {{ (session.customer.total_spent + total_amount) | currency }}
                         </span>
                     </div>
                 </div>
