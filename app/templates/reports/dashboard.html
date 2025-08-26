@@ -412,7 +412,7 @@ const revenueChart = new Chart(revenueCtx, {
                 beginAtZero: true,
                 ticks: {
                     callback: function(value) {
-                        return '{{ Config.get_value("currency_symbol", "$") }}' + value.toFixed(2);
+                        return '{{ Config.get_value("currency_symbol", "SYP") }}' + value.toFixed(2);
                     }
                 }
             }
@@ -501,7 +501,7 @@ function updateDashboard(period) {
         .then(response => response.json())
         .then(data => {
             // Update metrics
-            document.getElementById('total-revenue').textContent = '{{ Config.get_value("currency_symbol", "$") }}' + data.revenue.toFixed(2);
+            document.getElementById('total-revenue').textContent = '{{ Config.get_value("currency_symbol", "SYP") }}' + data.revenue.toFixed(2);
             document.getElementById('active-customers').textContent = data.customers;
             document.getElementById('total-hours').textContent = data.hours + 'h';
             document.getElementById('total-orders').textContent = data.orders;
@@ -590,7 +590,7 @@ function updateLiveData() {
     fetch('/reports/live-data')
         .then(response => response.json())
         .then(data => {
-            document.getElementById('live-revenue').textContent = '{{ Config.get_value("currency_symbol", "$") }}' + data.revenue.toFixed(2);
+            document.getElementById('live-revenue').textContent = '{{ Config.get_value("currency_symbol", "SYP") }}' + data.revenue.toFixed(2);
             document.getElementById('live-sessions').textContent = data.sessions;
             document.getElementById('live-orders').textContent = data.orders;
             document.getElementById('live-alerts').textContent = data.alerts;

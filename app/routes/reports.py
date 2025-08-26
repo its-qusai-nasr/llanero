@@ -7,6 +7,7 @@ from app.models import Customer, Session, Order, OrderItem, Product, Expense, Co
 from sqlalchemy import func, and_, or_
 from datetime import datetime, date, timedelta
 import calendar
+from decimal import Decimal
 
 reports = Blueprint('reports', __name__)
 
@@ -32,7 +33,7 @@ def dashboard():
         chart_data.append({
             'date': day.strftime('%Y-%m-%d'),
             'day': day.strftime('%a'),
-            'revenue': float(revenue)
+            'revenue': str(revenue or 0)
         })
     
     chart_data.reverse()  # Show oldest to newest
@@ -98,17 +99,17 @@ def revenue_reports():
             revenue = get_daily_revenue(current_date)
             revenue_data.append({
                 'date': current_date,
-                'revenue': float(revenue),
+                'revenue': str(revenue or 0),
                 'period': current_date.strftime('%b %d'),
                 'period_display': current_date.strftime('%b %d'),
-                'time_revenue': float(revenue) * 0.7,
-                'product_revenue': float(revenue) * 0.3,
-                'subscription_revenue': 0.0,
-                'total_revenue': float(revenue),
+                'time_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.7')),
+                'product_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.3')),
+                'subscription_revenue': '0.0',
+                'total_revenue': str(revenue or 0),
                 'customer_count': 10,  # Dummy data
-                'avg_per_customer': float(revenue) / 10 if revenue > 0 else 0,
-                'cash_revenue': float(revenue) * 0.4,
-                'card_revenue': float(revenue) * 0.6,
+                'avg_per_customer': str(Decimal(str(revenue or 0)) / 10) if revenue and revenue > 0 else '0',
+                'cash_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.4')),
+                'card_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.6')),
                 'orders': 10,  # Dummy data
                 'growth_rate': 0
             })
@@ -121,17 +122,17 @@ def revenue_reports():
             revenue = get_period_revenue(current_date, week_end)
             revenue_data.append({
                 'date': current_date,
-                'revenue': float(revenue),
+                'revenue': str(revenue or 0),
                 'period': f"{current_date.strftime('%b %d')} - {week_end.strftime('%b %d')}",
                 'period_display': f"{current_date.strftime('%b %d')} - {week_end.strftime('%b %d')}",
-                'time_revenue': float(revenue) * 0.7,
-                'product_revenue': float(revenue) * 0.3,
-                'subscription_revenue': 0.0,
-                'total_revenue': float(revenue),
+                'time_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.7')),
+                'product_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.3')),
+                'subscription_revenue': '0.0',
+                'total_revenue': str(revenue or 0),
                 'customer_count': 10,  # Dummy data
-                'avg_per_customer': float(revenue) / 10 if revenue > 0 else 0,
-                'cash_revenue': float(revenue) * 0.4,
-                'card_revenue': float(revenue) * 0.6,
+                'avg_per_customer': str(Decimal(str(revenue or 0)) / 10) if revenue and revenue > 0 else '0',
+                'cash_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.4')),
+                'card_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.6')),
                 'orders': 10,  # Dummy data
                 'growth_rate': 0
             })
@@ -144,17 +145,17 @@ def revenue_reports():
             revenue = get_monthly_revenue(year, month)
             revenue_data.append({
                 'date': date(year, month, 1),
-                'revenue': float(revenue),
+                'revenue': str(revenue or 0),
                 'period': f"{calendar.month_name[month]} {year}",
                 'period_display': f"{calendar.month_name[month]} {year}",
-                'time_revenue': float(revenue) * 0.7,
-                'product_revenue': float(revenue) * 0.3,
-                'subscription_revenue': 0.0,
-                'total_revenue': float(revenue),
+                'time_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.7')),
+                'product_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.3')),
+                'subscription_revenue': '0.0',
+                'total_revenue': str(revenue or 0),
                 'customer_count': 30,  # Dummy data
-                'avg_per_customer': float(revenue) / 30 if revenue > 0 else 0,
-                'cash_revenue': float(revenue) * 0.4,
-                'card_revenue': float(revenue) * 0.6,
+                'avg_per_customer': str(Decimal(str(revenue or 0)) / 30) if revenue and revenue > 0 else '0',
+                'cash_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.4')),
+                'card_revenue': str(Decimal(str(revenue or 0)) * Decimal('0.6')),
                 'orders': 30,  # Dummy data
                 'growth_rate': 0
             })
@@ -272,12 +273,12 @@ def profit_reports():
     ).scalar() or 0
     
     # Calculate profit
-    gross_profit = float(total_revenue) - float(cost_of_goods)
-    net_profit = gross_profit - float(total_expenses)
+    gross_profit = Decimal(str(total_revenue or 0)) - Decimal(str(cost_of_goods or 0))
+    net_profit = gross_profit - Decimal(str(total_expenses or 0))
     
     # Profit margins
-    gross_margin = (gross_profit / float(total_revenue) * 100) if total_revenue > 0 else 0
-    net_margin = (net_profit / float(total_revenue) * 100) if total_revenue > 0 else 0
+    gross_margin = (gross_profit / Decimal(str(total_revenue)) * 100) if total_revenue and total_revenue > 0 else 0
+    net_margin = (net_profit / Decimal(str(total_revenue)) * 100) if total_revenue and total_revenue > 0 else 0
     
     # Template doesn't exist yet, redirect to revenue reports
     from flask import redirect, url_for
@@ -346,7 +347,7 @@ def analytics():
         weekly_data.append({
             'day': day_names[int(day_num)],
             'sessions': sessions or 0,
-            'revenue': float(revenue or 0)
+            'revenue': str(revenue or 0)
         })
     
     return render_template('reports/analytics.html',
@@ -392,7 +393,7 @@ def live_data():
     today = date.today()
     
     return jsonify({
-        'revenue': float(get_daily_revenue(today)),
+        'revenue': str(get_daily_revenue(today) or 0),
         'sessions': Session.query.filter_by(status='active').count(),
         'orders': Order.query.filter(func.date(Order.created_at) == today).count(),
         'alerts': 0  # You can add actual alert logic here
@@ -423,7 +424,7 @@ def dashboard_data():
         ).count()
     
     return jsonify({
-        'revenue': float(revenue),
+        'revenue': str(revenue or 0),
         'customers': customers,
         'hours': 0,  # Add actual hours calculation
         'orders': Order.query.filter(func.date(Order.created_at) == today).count()

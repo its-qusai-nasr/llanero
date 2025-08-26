@@ -44,7 +44,7 @@ def checkin():
                 return redirect(url_for('sessions.view_session', id=active_session.id))
             
             # Get current hourly rate
-            hourly_rate = float(Config.get_value('hourly_rate', '5.00'))
+            hourly_rate = Decimal(str(Config.get_value('hourly_rate', '5.00')))
             
             # Create new session
             session = Session(

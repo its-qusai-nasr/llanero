@@ -364,7 +364,7 @@ function updateSessionDisplay() {
     const timeCharges = document.getElementById('time-charges');
     if (timeCharges) {
         const charges = hours * {{ session.hourly_rate or 0 }};
-        timeCharges.textContent = '{{ config.get_value("currency_symbol", "$") }}' + charges.toFixed(2);
+        timeCharges.textContent = '{{ config.get_value("currency_symbol", "SYP") }}' + charges.toFixed(2);
     }
     
     // Update total
@@ -372,7 +372,7 @@ function updateSessionDisplay() {
     if (totalAmount) {
         const charges = hours * {{ session.hourly_rate or 0 }};
         const total = charges + {{ total_items_amount|float }};
-        totalAmount.textContent = '{{ config.get_value("currency_symbol", "$") }}' + total.toFixed(2);
+        totalAmount.textContent = '{{ config.get_value("currency_symbol", "SYP") }}' + total.toFixed(2);
     }
     {% endif %}
 }

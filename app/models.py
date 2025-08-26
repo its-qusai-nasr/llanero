@@ -3,6 +3,7 @@ Llanero Library Management App Models
 SQLAlchemy models corresponding to database schema
 """
 from datetime import datetime, date
+from decimal import Decimal
 from app import db
 from sqlalchemy import func
 
@@ -90,7 +91,7 @@ class Customer(db.Model):
             Order.created_at < end_date
         ).scalar()
         
-        return float(total or 0)
+        return Decimal(str(total or 0))
 
 class Session(db.Model):
     """Customer session (check-in/check-out) model"""
@@ -134,8 +135,8 @@ class Session(db.Model):
         if self.subscription_active:
             return 0.00
         
-        hours = self.duration_hours
-        rate = float(self.hourly_rate or Config.get_value('hourly_rate', '5.00'))
+        hours = Decimal(str(self.duration_hours))
+        rate = Decimal(str(self.hourly_rate or Config.get_value('hourly_rate', '5.00')))
         return round(hours * rate, 2)
     
     @property

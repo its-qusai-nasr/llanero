@@ -212,7 +212,7 @@ def add_to_session():
         return jsonify({
             'success': True,
             'session_id': session.id,
-            'total_amount': float(total_amount)
+            'total_amount': str(total_amount)
         })
         
     except Exception as e:
@@ -221,132 +221,110 @@ def add_to_session():
 
 @orders.route('/quick_order', methods=['POST'])
 def quick_order():
-    """Quick order creation via AJAX (for non-session purchases)"""
+    """Add items to active session only - no standalone orders"""
     try:
-        customer_id = request.json.get('customer_id')
         session_id = request.json.get('session_id')
         items = request.json.get('items', [])  # [{"product_id": 1, "quantity": 2}, ...]
-        payment_method = request.json.get('payment_method', 'cash')
         
-        # If this is for an active session, add items directly to session
-        if session_id:
-            session = Session.query.get(session_id)
-            if session and session.status == 'active':
-                total_amount = 0.00
-                
-                for item_data in items:
-                    product_id = item_data['product_id']
-                    quantity = item_data['quantity']
-                    
-                    product = Product.query.get(product_id)
-                    if not product or product.current_stock < quantity:
-                        continue
-                    
-                    # Create session item directly
-                    item_total = Decimal(str(product.price)) * quantity
-                    session_item = SessionItem(
-                        session_id=session.id,
-                        product_id=product.id,
-                        quantity=quantity,
-                        unit_price=product.price,
-                        total_price=item_total
-                    )
-                    
-                    db.session.add(session_item)
-                    total_amount += item_total
-                    
-                    # Update stock
-                    product.current_stock -= quantity
-                
-                db.session.commit()
-                
-                return jsonify({
-                    'success': True,
-                    'session_id': session.id,
-                    'total_amount': float(total_amount)
-                })
+        # Session is required - no standalone orders allowed
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Active session required to purchase items'}), 400
+            
+        session = Session.query.get(session_id)
+        if not session:
+            return jsonify({'success': False, 'error': 'Session not found'}), 404
+            
+        if session.status != 'active':
+            return jsonify({'success': False, 'error': 'Session must be active to add items'}), 400
         
-        # Handle optional customer (walk-in customers)
-        if customer_id:
-            customer = Customer.query.get_or_404(customer_id)
-            order_customer_id = customer.id
-        else:
-            # Create or get walk-in customer
-            walk_in_customer = Customer.query.filter_by(full_name='Walk-in Customer').first()
-            if not walk_in_customer:
-                walk_in_customer = Customer(
-                    full_name='Walk-in Customer',
-                    mobile_number=None,
-                    email='walkin@system.local',
-                    notes='System customer for walk-in purchases'
-                )
-                db.session.add(walk_in_customer)
-                db.session.flush()
-            order_customer_id = walk_in_customer.id
+        if not items:
+            return jsonify({'success': False, 'error': 'No items specified'}), 400
         
-        # Create order
-        order = Order(
-            customer_id=order_customer_id,
-            session_id=session_id,
-            total_amount=0.00,
-            payment_method=payment_method,
-            payment_status='paid'
-        )
-        
-        db.session.add(order)
-        db.session.flush()
-        
-        total_amount = 0.00
+        total_amount = Decimal('0.00')
+        items_added = 0
         
         for item_data in items:
-            product_id = item_data['product_id']
-            quantity = item_data['quantity']
+            product_id = item_data.get('product_id')
+            quantity = item_data.get('quantity', 1)
             
-            product = Product.query.get(product_id)
-            if not product or product.current_stock < quantity:
+            if not product_id or quantity <= 0:
                 continue
+                
+            product = Product.query.get(product_id)
+            if not product:
+                continue
+                
+            if product.current_stock < quantity:
+                return jsonify({
+                    'success': False, 
+                    'error': f'Insufficient stock for {product.name}. Available: {product.current_stock}'
+                }), 400
             
-            # Create order item
+            # Create session item
             item_total = Decimal(str(product.price)) * quantity
-            order_item = OrderItem(
-                order_id=order.id,
+            session_item = SessionItem(
+                session_id=session.id,
                 product_id=product.id,
                 quantity=quantity,
                 unit_price=product.price,
                 total_price=item_total
             )
             
-            db.session.add(order_item)
+            db.session.add(session_item)
             total_amount += item_total
+            items_added += 1
             
             # Update stock
             product.current_stock -= quantity
-        
-        order.total_amount = total_amount
-        
-        # Update customer's total spent if customer exists (not walk-in)
-        if order_customer_id and customer_id:  # Only update if it's not a walk-in customer
-            customer = Customer.query.get(order_customer_id)
-            if customer and customer.full_name != 'Walk-in Customer':
-                from decimal import Decimal
-                customer.total_spent += Decimal(str(total_amount))
-                customer.updated_at = datetime.utcnow()
+            
+            # Record stock movement
+            stock_movement = StockMovement(
+                product_id=product.id,
+                movement_type='out',
+                quantity=quantity,
+                previous_stock=product.current_stock + quantity,
+                new_stock=product.current_stock,
+                reference_type='session',
+                reference_id=session.id,
+                reason=f'Session sale - Session #{session.id}'
+            )
+            db.session.add(stock_movement)
         
         db.session.commit()
         
         return jsonify({
             'success': True,
-            'order_id': order.id,
-            'total_amount': float(total_amount)
+            'session_id': session.id,
+            'items_added': items_added,
+            'total_amount': str(total_amount),
+            'message': f'Added {items_added} item(s) to session. Payment will be processed at checkout.'
         })
         
     except Exception as e:
         db.session.rollback()
-        return jsonify({'success': False, 'error': str(e)}), 400
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @orders.route('/pos')
 def pos():
-    """Point of Sale interface"""
+    """Point of Sale interface - requires active session"""
+    # Check if session_id is provided
+    session_id = request.args.get('session_id', type=int)
+    session = None
+    
+    if session_id:
+        session = Session.query.get(session_id)
+        if not session:
+            flash('Session not found', 'error')
+            return redirect(url_for('sessions.active_sessions'))
+        
+        if session.status != 'active':
+            flash('Session must be active to add items', 'error')
+            return redirect(url_for('sessions.view_session', id=session.id))
+    else:
+        # No session provided - redirect to active sessions
+        flash('Please select an active session to add items', 'info')
+        return redirect(url_for('sessions.active_sessions'))
+    
     # Get available products
     products = Product.query.filter(
         Product.is_active == True,
@@ -362,4 +340,6 @@ def pos():
         products_by_category[category_name].append(product)
     
     return render_template('orders/pos.html', 
-                         products_by_category=products_by_category)
+                         products_by_category=products_by_category,
+                         session=session,
+                         config=Config)
