@@ -37,7 +37,7 @@
             </div>
             <div class="card-body">
                 <p class="card-text">Add and manage products for the point of sale.</p>
-                <a href="#" class="btn btn-danger" onclick="alert('Go to: /config/products')">
+                <a href="{{ url_for('config.manage_products') }}" class="btn btn-danger">
                     <i class="bi bi-plus-circle"></i> Manage Products
                 </a>
             </div>
@@ -53,7 +53,7 @@
             </div>
             <div class="card-body">
                 <p class="card-text">Monitor stock levels and set alerts.</p>
-                <a href="#" class="btn btn-danger" onclick="alert('Go to: /config/inventory')">
+                <a href="{{ url_for('reports.inventory_reports') }}" class="btn btn-danger">
                     <i class="bi bi-bar-chart"></i> View Inventory
                 </a>
             </div>
@@ -69,8 +69,8 @@
             </div>
             <div class="card-body">
                 <p class="card-text">Configure low stock and expiration alerts.</p>
-                <a href="#" class="btn btn-danger" onclick="alert('Go to: /config/alerts')">
-                    <i class="bi bi-exclamation-triangle"></i> Manage Alerts
+                <a href="{{ url_for('reports.inventory_reports') }}" class="btn btn-danger">
+                    <i class="bi bi-exclamation-triangle"></i> View Alerts
                 </a>
             </div>
         </div>
@@ -85,7 +85,7 @@
             </div>
             <div class="card-body">
                 <p class="card-text">Update library name, contact info, and business details.</p>
-                <a href="#" class="btn btn-danger" onclick="alert('Feature coming soon!')">
+                <a href="#rates" data-bs-toggle="modal" data-bs-target="#ratesModal" class="btn btn-danger">
                     <i class="bi bi-pencil"></i> Edit Info
                 </a>
             </div>
@@ -251,6 +251,8 @@
                             </div>
                         </div>
                     </div>
+                    
+
                 </div>
             </div>
             <div class="modal-footer">
@@ -403,5 +405,7 @@ document.querySelectorAll('a[href*="export"]').forEach(link => {
         }, 3000);
     });
 });
+
+
 </script>
 {% endblock %}

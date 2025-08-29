@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+
+{% block title %}Profit & Loss Reports - {{ LIBRARY_NAME }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.profit-chart {
+    position: relative;
+    height: 400px;
+    margin: 20px 0;
+}
+
+.profit-card {
+    border-left: 4px solid var(--primary-color);
+    background: var(--light-bg);
+}
+
+.profit-positive {
+    color: #059669;
+    font-weight: bold;
+}
+
+.profit-negative {
+    color: #DC2626;
+    font-weight: bold;
+}
+
+.profit-breakdown {
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    border: 1px solid #e5e7eb;
+}
+
+.margin-indicator {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.margin-excellent { background-color: #dcfce7; color: #166534; }
+.margin-good { background-color: #fef3c7; color: #92400e; }
+.margin-poor { background-color: #fee2e2; color: #991b1b; }
+
+@media (max-width: 768px) {
+    .profit-chart {
+        height: 300px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-pie-chart"></i> Profit & Loss Reports</h1>
+            <div>
+                <button class="btn btn-outline-success" onclick="exportProfitReport()">
+                    <i class="bi bi-download"></i> Export Data
+                </button>
+                <button class="btn btn-outline-primary" onclick="printReport()">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+                <a href="{{ url_for('reports.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Range Selector -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" 
+                               value="{{ start_date.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" 
+                               value="{{ end_date.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="group_by" class="form-label">Group By</label>
+                        <select class="form-select" id="group_by" name="group_by">
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-danger w-100">
+                            <i class="bi bi-arrow-clockwise"></i> Update Report
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="btn-group mt-3" role="group">
+                    <a href="?period=today" class="btn btn-outline-danger">Today</a>
+                    <a href="?period=week" class="btn btn-outline-danger">This Week</a>
+                    <a href="?period=month" class="btn btn-outline-danger">This Month</a>
+                    <a href="?period=year" class="btn btn-outline-danger">This Year</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profit Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center profit-card">
+            <div class="card-body">
+                <i class="bi bi-currency-dollar display-6 text-success"></i>
+                <h3 class="card-title">{{ total_revenue | currency }}</h3>
+                <h6 class="card-subtitle text-muted">Total Revenue</h6>
+                <small class="text-muted">{{ period_label }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center profit-card">
+            <div class="card-body">
+                <i class="bi bi-receipt display-6 text-warning"></i>
+                <h3 class="card-title">{{ total_expenses | currency }}</h3>
+                <h6 class="card-subtitle text-muted">Total Expenses</h6>
+                <small class="text-muted">Business costs</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center profit-card">
+            <div class="card-body">
+                <i class="bi bi-box-seam display-6 text-info"></i>
+                <h3 class="card-title">{{ cost_of_goods | currency }}</h3>
+                <h6 class="card-subtitle text-muted">Cost of Goods</h6>
+                <small class="text-muted">Product costs</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center profit-card">
+            <div class="card-body">
+                <i class="bi bi-graph-up display-6 {% if net_profit >= 0 %}text-success{% else %}text-danger{% endif %}"></i>
+                <h3 class="card-title {% if net_profit >= 0 %}profit-positive{% else %}profit-negative{% endif %}">
+                    {{ net_profit | currency }}
+                </h3>
+                <h6 class="card-subtitle text-muted">Net Profit</h6>
+                <small class="text-muted">After all costs</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profit Breakdown -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-pie-chart"></i> Profit Breakdown</h5>
+            </div>
+            <div class="card-body">
+                <div class="profit-breakdown">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-cash-stack"></i> Revenue</span>
+                        <strong class="text-success">{{ total_revenue | currency }}</strong>
+                    </div>
+                </div>
+                <div class="profit-breakdown">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-dash"></i> Cost of Goods</span>
+                        <strong class="text-warning">-{{ cost_of_goods | currency }}</strong>
+                    </div>
+                </div>
+                <div class="profit-breakdown">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><strong>Gross Profit</strong></span>
+                        <strong class="{% if gross_profit >= 0 %}profit-positive{% else %}profit-negative{% endif %}">
+                            {{ gross_profit | currency }}
+                        </strong>
+                    </div>
+                </div>
+                <div class="profit-breakdown">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-dash"></i> Operating Expenses</span>
+                        <strong class="text-warning">-{{ total_expenses | currency }}</strong>
+                    </div>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span><strong>Net Profit</strong></span>
+                    <h4 class="{% if net_profit >= 0 %}profit-positive{% else %}profit-negative{% endif %}">
+                        {{ net_profit | currency }}
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-percent"></i> Profit Margins</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Gross Margin</span>
+                        <span class="margin-indicator {% if gross_margin >= 50 %}margin-excellent{% elif gross_margin >= 30 %}margin-good{% else %}margin-poor{% endif %}">
+                            {{ "%.1f"|format(gross_margin) }}%
+                        </span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar {% if gross_margin >= 50 %}bg-success{% elif gross_margin >= 30 %}bg-warning{% else %}bg-danger{% endif %}" 
+                             style="width: {{ gross_margin if gross_margin <= 100 else 100 }}%"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Net Margin</span>
+                        <span class="margin-indicator {% if net_margin >= 20 %}margin-excellent{% elif net_margin >= 10 %}margin-good{% else %}margin-poor{% endif %}">
+                            {{ "%.1f"|format(net_margin) }}%
+                        </span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar {% if net_margin >= 20 %}bg-success{% elif net_margin >= 10 %}bg-warning{% else %}bg-danger{% endif %}" 
+                             style="width: {{ net_margin if net_margin <= 100 and net_margin > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <h6>Margin Guidelines:</h6>
+                    <small class="text-muted">
+                        <div><span class="badge bg-success">Excellent</span> Gross: 50%+, Net: 20%+</div>
+                        <div><span class="badge bg-warning">Good</span> Gross: 30-49%, Net: 10-19%</div>
+                        <div><span class="badge bg-danger">Poor</span> Gross: <30%, Net: <10%</div>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profit Trend Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-graph-up"></i> Profit Trend</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-danger" onclick="changeProfitChart('line')">Line</button>
+                    <button type="button" class="btn btn-outline-danger" onclick="changeProfitChart('bar')">Bar</button>
+                    <button type="button" class="btn btn-outline-danger" onclick="changeProfitChart('area')">Area</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="profit-chart">
+                    <canvas id="profitChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Insights -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-lightbulb"></i> Key Insights</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="mb-3">
+                            <h6>Most Profitable Day</h6>
+                            <p class="mb-1"><strong>{{ most_profitable_day or 'N/A' }}</strong></p>
+                            <small class="text-muted">{{ max_daily_profit | currency if max_daily_profit else 'SYP0.00' }}</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-3">
+                            <h6>Break-even Point</h6>
+                            <p class="mb-1"><strong>{{ breakeven_revenue | currency if breakeven_revenue else 'N/A' }}</strong></p>
+                            <small class="text-muted">Daily revenue needed</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-exclamation-triangle"></i> Recommendations</h5>
+            </div>
+            <div class="card-body">
+                {% if net_margin < 10 %}
+                <div class="alert alert-warning">
+                    <strong>Low Profit Margin!</strong> Consider reviewing expenses or increasing prices.
+                </div>
+                {% endif %}
+                
+                {% if cost_of_goods_ratio > 60 %}
+                <div class="alert alert-info">
+                    <strong>High Cost of Goods:</strong> Look for better suppliers or optimize inventory.
+                </div>
+                {% endif %}
+                
+                {% if net_profit < 0 %}
+                <div class="alert alert-danger">
+                    <strong>Operating at a Loss!</strong> Immediate action needed to reduce costs or increase revenue.
+                </div>
+                {% else %}
+                <div class="alert alert-success">
+                    <strong>Profitable Operations!</strong> Keep up the good work.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Initialize profit chart
+let profitChart;
+
+function initProfitChart() {
+    const ctx = document.getElementById('profitChart').getContext('2d');
+    
+    // Sample data - in real implementation, this would come from the backend
+    const chartData = {
+        labels: {{ chart_labels | tojsonfilter if chart_labels else '[]' }},
+        datasets: [{
+            label: 'Revenue',
+            data: {{ revenue_data | tojsonfilter if revenue_data else '[]' }},
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            tension: 0.4
+        }, {
+            label: 'Expenses',
+            data: {{ expense_data | tojsonfilter if expense_data else '[]' }},
+            borderColor: '#DC2626',
+            backgroundColor: 'rgba(220, 38, 38, 0.1)',
+            tension: 0.4
+        }, {
+            label: 'Net Profit',
+            data: {{ profit_data | tojsonfilter if profit_data else '[]' }},
+            borderColor: '#7C3AED',
+            backgroundColor: 'rgba(124, 58, 237, 0.1)',
+            tension: 0.4
+        }]
+    };
+    
+    profitChart = new Chart(ctx, {
+        type: 'line',
+        data: chartData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': SYP' + context.raw.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Period'
+                    }
+                },
+                y: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Amount (SYP)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return 'SYP' + value.toFixed(2);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function changeProfitChart(type) {
+    if (profitChart) {
+        profitChart.config.type = type;
+        profitChart.update();
+    }
+}
+
+function exportProfitReport() {
+    // Export functionality
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+    window.open(`/reports/profit/export?start_date=${startDate}&end_date=${endDate}`, '_blank');
+}
+
+function printReport() {
+    window.print();
+}
+
+// Initialize chart when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initProfitChart();
+});
+</script>
+{% endblock %}

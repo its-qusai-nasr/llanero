@@ -164,7 +164,7 @@ def revenue_reports():
                 month = 1
                 year += 1
     
-    total_revenue = sum(item['revenue'] for item in revenue_data)
+    total_revenue = sum(float(item['revenue']) if isinstance(item['revenue'], str) else item['revenue'] for item in revenue_data)
     
     # Calculate growth and payment method breakdown (dummy calculations for now)
     revenue_growth = 0.0
@@ -239,7 +239,8 @@ def revenue_reports():
                          time_chart_data=time_chart_data,
                          product_chart_data=product_chart_data,
                          chart_labels=chart_labels,
-                         chart_data=chart_data)
+                         chart_data=chart_data,
+                         today=today)
 
 @reports.route('/profit')
 def profit_reports():
@@ -280,16 +281,28 @@ def profit_reports():
     gross_margin = (gross_profit / Decimal(str(total_revenue)) * 100) if total_revenue and total_revenue > 0 else 0
     net_margin = (net_profit / Decimal(str(total_revenue)) * 100) if total_revenue and total_revenue > 0 else 0
     
-    # Template doesn't exist yet, redirect to revenue reports
-    from flask import redirect, url_for
-    return redirect(url_for('reports.revenue_reports'))
+    # Additional calculations for template
+    cost_of_goods_ratio = (float(cost_of_goods) / float(total_revenue) * 100) if total_revenue and total_revenue > 0 else 0
+    
+    return render_template('reports/profit.html',
+                         start_date=start_date,
+                         end_date=end_date,
+                         total_revenue=total_revenue,
+                         total_expenses=total_expenses,
+                         cost_of_goods=cost_of_goods,
+                         gross_profit=gross_profit,
+                         net_profit=net_profit,
+                         gross_margin=float(gross_margin),
+                         net_margin=float(net_margin),
+                         cost_of_goods_ratio=cost_of_goods_ratio,
+                         period_label=f"{start_date.strftime('%Y-%m-%d')} to {end_date.strftime('%Y-%m-%d')}")
 
 @reports.route('/customers')
 def customer_reports():
     """Customer analytics and reports"""
     # For now, redirect to customers list page
     from flask import redirect, url_for
-    return redirect(url_for('customers.index'))
+    return redirect(url_for('customers.list_customers'))
 
 @reports.route('/inventory')
 def inventory_reports():

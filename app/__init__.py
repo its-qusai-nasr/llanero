@@ -49,9 +49,11 @@ def create_app(config_name='default'):
     @app.context_processor
     def inject_config():
         """Make configuration available in templates"""
+        from app.models import Config
         return {
             'LIBRARY_NAME': app.config['LIBRARY_NAME'],
-            'CURRENCY_SYMBOL': app.config['DEFAULT_CURRENCY_SYMBOL']
+            'CURRENCY_SYMBOL': app.config['DEFAULT_CURRENCY_SYMBOL'],
+            'Config': Config
         }
     
     # Custom filters for templates

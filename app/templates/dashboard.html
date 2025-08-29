@@ -16,7 +16,7 @@
 
 <!-- Quick Stats Cards -->
 <div class="row mb-4">
-    <div class="col-md-3">
+    <div class="col-md-4">
         <div class="card border-primary h-100">
             <div class="card-body text-center">
                 <div class="display-4 text-primary">
@@ -29,7 +29,7 @@
         </div>
     </div>
     
-    <div class="col-md-3">
+    <div class="col-md-4">
         <div class="card border-success h-100">
             <div class="card-body text-center">
                 <div class="display-4 text-success">
@@ -42,7 +42,7 @@
         </div>
     </div>
     
-    <div class="col-md-3">
+    <div class="col-md-4">
         <div class="card border-warning h-100">
             <div class="card-body text-center">
                 <div class="display-4 text-warning">
@@ -51,19 +51,6 @@
                 <h5 class="card-title">Today's Revenue</h5>
                 <h2 class="text-warning">{{ today_revenue | currency }}</h2>
                 <a href="{{ url_for('reports.revenue_reports') }}" class="btn btn-outline-warning btn-sm">View Reports</a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-3">
-        <div class="card border-info h-100">
-            <div class="card-body text-center">
-                <div class="display-4 text-info">
-                    <i class="bi bi-cart"></i>
-                </div>
-                <h5 class="card-title">Quick Sale</h5>
-                <p class="card-text">Point of Sale</p>
-                <a href="{{ url_for('orders.pos') }}" class="btn btn-info">Open POS</a>
             </div>
         </div>
     </div>
@@ -78,22 +65,16 @@
             </div>
             <div class="card-body">
                 <div class="row">
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-6 mb-3">
                         <a href="{{ url_for('sessions.checkin') }}" class="btn btn-success btn-lg w-100">
                             <i class="bi bi-box-arrow-in-right"></i>
                             <br>Check-in Customer
                         </a>
                     </div>
-                    <div class="col-md-4 mb-3">
-                        <a href="{{ url_for('customers.add_customer') }}" class="btn btn-primary btn-lg w-100">
+                    <div class="col-md-6 mb-3">
+                        <a href="{{ url_for('customers.add_customer') }}" class="btn btn-danger btn-lg w-100">
                             <i class="bi bi-person-plus"></i>
                             <br>Add Customer
-                        </a>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <a href="{{ url_for('orders.pos') }}" class="btn btn-warning btn-lg w-100">
-                            <i class="bi bi-cash-stack"></i>
-                            <br>Point of Sale
                         </a>
                     </div>
                 </div>

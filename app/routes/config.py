@@ -15,6 +15,7 @@ from app.models import (Config as ConfigModel, Category, Product, Customer, Sess
                        Order, OrderItem, Expense, StockMovement, SubscriptionPayment)
 from decimal import Decimal
 
+
 config = Blueprint('config', __name__)
 
 @config.route('/')
@@ -32,6 +33,7 @@ def settings():
     return render_template('config/settings.html', 
                          configs=config_dict, 
                          config=ConfigModel,
+                         app_config=current_app.config,
                          customers_count=customers_count,
                          products_count=products_count,
                          active_sessions_count=active_sessions_count)
@@ -87,6 +89,62 @@ def add_category():
     except Exception as e:
         db.session.rollback()
         flash(f'Error adding category: {str(e)}', 'error')
+    
+    return redirect(url_for('config.manage_categories'))
+
+@config.route('/categories/<int:category_id>/edit', methods=['POST'])
+def edit_category(category_id):
+    """Edit category"""
+    try:
+        category = Category.query.get_or_404(category_id)
+        
+        name = request.form.get('name', '').strip()
+        description = request.form.get('description', '').strip()
+        is_active = 'is_active' in request.form
+        
+        if not name:
+            flash('Category name is required!', 'error')
+            return redirect(url_for('config.manage_categories'))
+        
+        # Check if category name already exists (excluding current category)
+        existing = Category.query.filter(Category.name == name, Category.id != category_id).first()
+        if existing:
+            flash('Category name already exists!', 'warning')
+            return redirect(url_for('config.manage_categories'))
+        
+        category.name = name
+        category.description = description
+        category.is_active = is_active
+        
+        db.session.commit()
+        flash(f'Category "{name}" updated successfully!', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error updating category: {str(e)}', 'error')
+    
+    return redirect(url_for('config.manage_categories'))
+
+@config.route('/categories/<int:category_id>/delete', methods=['POST'])
+def delete_category(category_id):
+    """Delete category"""
+    try:
+        category = Category.query.get_or_404(category_id)
+        
+        # Check if category has products
+        if category.products:
+            flash(f'Cannot delete category "{category.name}" - it has {len(category.products)} products!', 'error')
+            return redirect(url_for('config.manage_categories'))
+        
+        category_name = category.name
+        db.session.delete(category)
+        db.session.commit()
+        
+        flash(f'Category "{category_name}" deleted successfully!', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error deleting category: {str(e)}', 'error')
     
     return redirect(url_for('config.manage_categories'))
 
@@ -185,8 +243,8 @@ def edit_product(id):
 
 @config.route('/backup')
 def backup_data():
-    """Data backup and export"""
-    return render_template('config/backup.html')
+    """Data backup and export - redirect to settings with backup modal"""
+    return redirect(url_for('config.settings') + '#backup')
 
 @config.route('/database')
 def database_info():
@@ -575,6 +633,8 @@ def backup_info():
     
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+
 
 # ===== HELPER FUNCTIONS =====
 

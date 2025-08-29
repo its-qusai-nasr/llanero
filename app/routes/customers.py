@@ -84,11 +84,6 @@ def view_customer(id):
         Session.check_in_time.desc()
     ).limit(10).all()
     
-    # Get recent orders
-    recent_orders = customer.orders.order_by(
-        Order.created_at.desc()
-    ).limit(10).all()
-    
     # Calculate monthly stats
     today = date.today()
     this_month_start = date(today.year, today.month, 1)
@@ -97,8 +92,8 @@ def view_customer(id):
     return render_template('customers/view.html',
                          customer=customer,
                          recent_sessions=recent_sessions,
-                         recent_orders=recent_orders,
-                         monthly_spending=monthly_spending)
+                         monthly_spending=monthly_spending,
+                         today=today)
 
 @customers.route('/<int:id>/edit', methods=['GET', 'POST'])
 def edit_customer(id):
@@ -183,7 +178,8 @@ def manage_subscription(id):
     return render_template('customers/subscription.html', 
                          customer=customer,
                          recent_payments=recent_payments,
-                         config=Config)
+                         config=Config,
+                         today=date.today())
 
 @customers.route('/search_ajax')
 def search_ajax():

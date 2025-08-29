@@ -31,3 +31,8 @@ gunicorn==21.2.0
 
 # Security utilities
 Werkzeug==3.0.1
+
+# Google Drive API for backup rotation
+google-api-python-client==2.116.0
+google-auth-oauthlib==1.2.0
+google-auth==2.27.0
