@@ -1,215 +1,118 @@
 """
-Production configuration for Llanero Library Management System.
-Optimized for deployment on Railway, Render, or Docker.
+Production configuration for Llanero Library Management App
+Optimized for Windows deployment
 """
-
 import os
-from datetime import timedelta
+import logging
+from config import ProductionConfig as BaseProductionConfig
 
-
-class ProductionConfig:
-    """Production configuration class."""
+class WindowsProductionConfig(BaseProductionConfig):
+    """Windows-specific production configuration"""
     
-    # Basic Flask configuration
-    SECRET_KEY = os.environ.get('FLASK_SECRET_KEY') or os.urandom(32)
-    FLASK_ENV = 'production'
-    DEBUG = False
-    TESTING = False
+    # Override database path for Windows
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///C:/llanero/instance/llanero.db'
     
-    # Database configuration
-    DATABASE_URL = os.environ.get('DATABASE_URL')
-    if DATABASE_URL:
-        # Handle PostgreSQL URLs from some providers
-        if DATABASE_URL.startswith('postgres://'):
-            DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
-        SQLALCHEMY_DATABASE_URI = DATABASE_URL
-    else:
-        # Fallback to SQLite for development/testing
-        SQLALCHEMY_DATABASE_URI = 'sqlite:///instance/llanero_production.db'
+    # Windows-specific paths
+    LOG_FILE_PATH = os.environ.get('LOG_PATH') or 'C:/llanero/logs'
+    BACKUP_PATH = os.environ.get('BACKUP_PATH') or 'C:/llanero/backups'
+    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER') or 'C:/llanero/uploads'
     
-    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Performance optimizations for Windows
     SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_size': 10,
+        'pool_recycle': 3600,
         'pool_pre_ping': True,
-        'pool_recycle': 300,
-        'connect_args': {'check_same_thread': False} if 'sqlite' in SQLALCHEMY_DATABASE_URI else {}
+        'connect_args': {
+            'check_same_thread': False,  # For SQLite
+            'timeout': 30
+        }
     }
     
-    # Security configuration
-    WTF_CSRF_ENABLED = True
-    WTF_CSRF_TIME_LIMIT = 3600  # 1 hour
-    SESSION_COOKIE_SECURE = True
-    SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = 'Lax'
-    PERMANENT_SESSION_LIFETIME = timedelta(hours=24)
+    # Session configuration
+    SESSION_TYPE = 'filesystem'
+    SESSION_FILE_DIR = 'C:/llanero/sessions'
+    PERMANENT_SESSION_LIFETIME = 86400  # 24 hours
     
-    # Application configuration
-    MAX_CONTENT_LENGTH = 100 * 1024 * 1024  # 100MB max file size
-    UPLOAD_FOLDER = '/tmp/uploads'
-    
-    # Logging configuration
-    LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
-    LOG_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s'
-    
-    # Cache configuration (if using Redis)
-    CACHE_TYPE = 'redis' if os.environ.get('REDIS_URL') else 'simple'
-    CACHE_REDIS_URL = os.environ.get('REDIS_URL')
-    CACHE_DEFAULT_TIMEOUT = 300
-    
-    # Mail configuration (for notifications)
-    MAIL_SERVER = os.environ.get('MAIL_SERVER')
-    MAIL_PORT = int(os.environ.get('MAIL_PORT', 587))
-    MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() in ['true', 'on', '1']
-    MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
-    MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
-    MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER')
+    # Security headers
+    SECURITY_HEADERS = {
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'X-XSS-Protection': '1; mode=block',
+        'Referrer-Policy': 'strict-origin-when-cross-origin'
+    }
     
     # Rate limiting
-    RATELIMIT_STORAGE_URL = os.environ.get('REDIS_URL') or 'memory://'
-    RATELIMIT_DEFAULT = "100 per hour"
+    RATELIMIT_ENABLED = True
+    RATELIMIT_STORAGE_URL = 'redis://localhost:6379' if os.environ.get('REDIS_URL') else 'memory://'
+    RATELIMIT_DEFAULT = '100 per hour'
+    RATELIMIT_HEADERS_ENABLED = True
     
-    # Business configuration
-    LIBRARY_NAME = os.environ.get('LIBRARY_NAME', 'Llanero Library')
-    CURRENCY_SYMBOL = os.environ.get('CURRENCY_SYMBOL', 'SYP')
-    TIMEZONE = os.environ.get('TIMEZONE', 'Asia/Damascus')
-    
-    # Feature flags
-    ENABLE_ANALYTICS = os.environ.get('ENABLE_ANALYTICS', 'true').lower() in ['true', 'on', '1']
-    ENABLE_EXPORT = os.environ.get('ENABLE_EXPORT', 'true').lower() in ['true', 'on', '1']
-    ENABLE_NOTIFICATIONS = os.environ.get('ENABLE_NOTIFICATIONS', 'false').lower() in ['true', 'on', '1']
+    # Caching
+    CACHE_TYPE = 'redis' if os.environ.get('REDIS_URL') else 'simple'
+    CACHE_REDIS_URL = os.environ.get('REDIS_URL') or 'redis://localhost:6379/0'
+    CACHE_DEFAULT_TIMEOUT = 300
     
     # Monitoring and health checks
     HEALTH_CHECK_PATH = '/health'
+    METRICS_ENABLED = True
     METRICS_PATH = '/metrics'
     
-    # External services
-    BACKUP_PROVIDER = os.environ.get('BACKUP_PROVIDER')  # 's3', 'gcs', etc.
-    BACKUP_SCHEDULE = os.environ.get('BACKUP_SCHEDULE', '0 2 * * *')  # Daily at 2 AM
+    # Windows Service configuration
+    SERVICE_NAME = 'LlaneroLibrary'
+    SERVICE_DISPLAY_NAME = 'Llanero Library Management'
+    SERVICE_DESCRIPTION = 'Library Management System for tracking customers, sessions, and sales'
     
-    # Performance settings
-    TEMPLATES_AUTO_RELOAD = False
-    SEND_FILE_MAX_AGE_DEFAULT = timedelta(hours=1)
-    
-    @staticmethod
-    def init_app(app):
-        """Initialize application with production configuration."""
-        import logging
-        from logging.handlers import RotatingFileHandler
+    @classmethod
+    def init_app(cls, app):
+        """Initialize app with Windows production settings"""
+        BaseProductionConfig.init_app(app)
         
-        # Set up logging
+        # Ensure directories exist
+        for path in [cls.LOG_FILE_PATH, cls.BACKUP_PATH, cls.UPLOAD_FOLDER, cls.SESSION_FILE_DIR]:
+            os.makedirs(path, exist_ok=True)
+        
+        # Configure Windows-specific logging
         if not app.debug:
-            # File logging
-            if not os.path.exists('logs'):
-                os.mkdir('logs')
-            
+            # File handler with rotation
+            from logging.handlers import RotatingFileHandler
             file_handler = RotatingFileHandler(
-                'logs/llanero.log',
-                maxBytes=10240000,  # 10MB
+                os.path.join(cls.LOG_FILE_PATH, 'llanero.log'),
+                maxBytes=10485760,  # 10MB
                 backupCount=10
             )
             file_handler.setFormatter(logging.Formatter(
-                ProductionConfig.LOG_FORMAT
+                '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
             ))
-            file_handler.setLevel(getattr(logging, ProductionConfig.LOG_LEVEL))
+            file_handler.setLevel(logging.INFO)
             app.logger.addHandler(file_handler)
             
-            app.logger.setLevel(getattr(logging, ProductionConfig.LOG_LEVEL))
-            app.logger.info('Llanero Library Management System startup')
-
-
-class DockerConfig(ProductionConfig):
-    """Configuration for Docker deployment."""
-    
-    # Docker-specific overrides
-    SQLALCHEMY_DATABASE_URI = 'sqlite:///instance/llanero.db'
-    LOG_LEVEL = 'INFO'
-    
-    @staticmethod
-    def init_app(app):
-        ProductionConfig.init_app(app)
+            # Windows Event Log handler (optional)
+            try:
+                import win32evtlog
+                import win32evtlogutil
+                win_handler = logging.handlers.NTEventLogHandler(cls.SERVICE_NAME)
+                win_handler.setLevel(logging.WARNING)
+                app.logger.addHandler(win_handler)
+            except ImportError:
+                pass
         
-        # Log to stdout for Docker
-        import logging
-        import sys
+        # Set security headers
+        @app.after_request
+        def set_security_headers(response):
+            for header, value in cls.SECURITY_HEADERS.items():
+                response.headers[header] = value
+            return response
         
-        stream_handler = logging.StreamHandler(sys.stdout)
-        stream_handler.setFormatter(logging.Formatter(
-            ProductionConfig.LOG_FORMAT
-        ))
-        stream_handler.setLevel(getattr(logging, app.config['LOG_LEVEL']))
-        app.logger.addHandler(stream_handler)
-
-
-class RailwayConfig(ProductionConfig):
-    """Configuration for Railway deployment."""
-    
-    # Railway provides PORT environment variable
-    PORT = int(os.environ.get('PORT', 8000))
-    
-    # Railway-specific database configuration
-    if os.environ.get('DATABASE_URL'):
-        SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
-    else:
-        # Use Railway's volume for SQLite persistence
-        SQLALCHEMY_DATABASE_URI = 'sqlite:////app/data/llanero.db'
-    
-    @staticmethod
-    def init_app(app):
-        ProductionConfig.init_app(app)
+        # Add custom error pages
+        @app.errorhandler(404)
+        def not_found_error(error):
+            return app.send_static_file('errors/404.html'), 404
         
-        # Railway logging - log to stdout
-        import logging
-        import sys
-        
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(logging.Formatter(
-            '%(asctime)s %(levelname)s: %(message)s'
-        ))
-        app.logger.addHandler(handler)
-        app.logger.setLevel(logging.INFO)
+        @app.errorhandler(500)
+        def internal_error(error):
+            app.logger.error(f'Server Error: {error}')
+            return app.send_static_file('errors/500.html'), 500
 
-
-class RenderConfig(ProductionConfig):
-    """Configuration for Render deployment."""
-    
-    # Render provides PORT environment variable
-    PORT = int(os.environ.get('PORT', 10000))
-    
-    # Render-specific settings
-    if os.environ.get('DATABASE_URL'):
-        SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
-    
-    @staticmethod
-    def init_app(app):
-        ProductionConfig.init_app(app)
-        
-        # Render logging - structured logging
-        import logging
-        import sys
-        import json
-        
-        class JsonFormatter(logging.Formatter):
-            def format(self, record):
-                log_entry = {
-                    'timestamp': self.formatTime(record, self.datefmt),
-                    'level': record.levelname,
-                    'message': record.getMessage(),
-                    'module': record.module,
-                    'function': record.funcName,
-                    'line': record.lineno
-                }
-                return json.dumps(log_entry)
-        
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(JsonFormatter())
-        app.logger.addHandler(handler)
-        app.logger.setLevel(logging.INFO)
-
-
-# Configuration mapping
-config = {
-    'production': ProductionConfig,
-    'docker': DockerConfig,
-    'railway': RailwayConfig,
-    'render': RenderConfig,
-    'default': ProductionConfig
-}
+# Use this configuration for Windows production deployment
+ProductionConfig = WindowsProductionConfig

@@ -36,3 +36,15 @@ Werkzeug==3.0.1
 google-api-python-client==2.116.0
 google-auth-oauthlib==1.2.0
 google-auth==2.27.0
+
+# Production server for Windows
+waitress==2.1.2
+
+# System monitoring
+psutil==5.9.6
+
+# Windows notifications (optional)
+# win10toast==0.9
+
+# Health monitoring
+requests==2.31.0
