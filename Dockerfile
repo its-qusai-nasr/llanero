@@ -1,32 +1,57 @@
-# Use Python 3.11 slim image for smaller size
+# Use Python 3.11 slim image as base
 FROM python:3.11-slim
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user for security
+RUN useradd -m -u 1000 llanero && \
+    mkdir -p /app /app/logs /app/backups /app/instance && \
+    chown -R llanero:llanero /app
 
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies for SQLite and build tools
-RUN apt-get update && apt-get install -y \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy requirements file
+# Copy requirements first for better caching
 COPY requirements.txt .
-
-# Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY . .
+COPY --chown=llanero:llanero . .
 
-# Create necessary directories
-RUN mkdir -p data logs backups uploads
+# Create necessary directories with proper permissions
+RUN mkdir -p /app/logs /app/backups /app/instance /app/uploads && \
+    chown -R llanero:llanero /app && \
+    chmod -R 755 /app/logs /app/backups /app/instance /app/uploads
 
-# Environment variables
-ENV FLASK_ENV=production
-ENV DATABASE_URL=sqlite:////app/data/llanero.db
+# Switch to non-root user
+USER llanero
 
-# Expose port
-EXPOSE 8000
+# Create volumes for persistent data
+VOLUME ["/app/instance", "/app/backups", "/app/logs", "/app/uploads"]
 
-# Run the application with gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "4", "--threads", "2", "run:app"]
+# Expose the application port
+EXPOSE 5000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:5000/ || exit 1
+
+# Use the entrypoint script for initialization
+COPY docker-entrypoint.sh /usr/local/bin/
+USER root
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+USER llanero
+
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--timeout", "120", "run:app"]

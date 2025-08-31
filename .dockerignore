@@ -1,33 +1,36 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
 # Python
-__pycache__/
+__pycache__
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
 venv/
+env/
 ENV/
-.env
-env.development
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
 
-# Database
+# Development
+.env
+.env.*
+!env.docker.example
 *.db
 *.sqlite
 *.sqlite3
 instance/
+!instance/.gitkeep
 
-# Logs and backups
-logs/
-backups/
-test_logs/
-
-# Tests
-tests/
-*.test.py
-test_*.py
-run_full_testing.py
-
-# Development files
+# IDE
 .vscode/
 .idea/
 *.swp
@@ -35,25 +38,77 @@ run_full_testing.py
 *~
 .DS_Store
 
-# Git
-.git/
-.gitignore
+# Testing
+tests/
+test_*.py
+*_test.py
+test_logs/
+coverage.xml
+*.cover
 
 # Documentation
 *.md
+!README.md
 docs/
+SPECS.md
+TODO.md
+
+# Logs and backups
+logs/
+*.log
+backups/
+*.backup
+*.bak
+
+# Docker
+Dockerfile.*
+docker-compose.*.yml
+!docker-compose.yml
+.dockerignore
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
 
 # Windows specific
 windows/
 *.bat
 *.ps1
 
-# Deployment configs not needed in container
+# Shell scripts (except entrypoint)
+*.sh
+!docker-entrypoint.sh
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Build artifacts
+build/
+dist/
+*.egg
+
+# Node (if any frontend build tools)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Railway/Render specific
 railway.toml
 render.yaml
-nginx.conf
 
-# Backup scripts
-setup_backup_cron.sh
-local_backup_cli.py
+# Config files (except main)
+config_*.py
+!config.py
+
+# Development databases
+*.db-journal
+*.db-wal
+
+# Backup tools
 backup_rotation_cli.py
+local_backup_cli.py
+setup_backup_cron.sh
