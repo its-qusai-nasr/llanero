@@ -1,0 +1,29 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.auto
+    entrypoint: /app/docker-entrypoint.sh
+    ports:
+      - "8000:8000"
+    environment:
+      - FLASK_ENV=production
+      - FLASK_APP=run.py
+      - DATABASE_URL=sqlite:///app.db
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-change-this-in-production}
+      - LIBRARY_NAME=Llanero Library
+      - DEFAULT_CURRENCY_SYMBOL=$$
+    volumes:
+      # Optional: Mount a volume to persist the database
+      - llanero_db:/app
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=10)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  llanero_db:
+    driver: local
