@@ -10,14 +10,8 @@ ENV PYTHONUNBUFFERED=1 \
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     gcc \
-    libpq-dev \
     curl \
     && rm -rf /var/lib/apt/lists/*
-
-# Create non-root user for security
-RUN useradd -m -u 1000 llanero && \
-    mkdir -p /app /app/logs /app/backups /app/instance && \
-    chown -R llanero:llanero /app
 
 # Set working directory
 WORKDIR /app
@@ -27,18 +21,14 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY --chown=llanero:llanero . .
+COPY . .
 
-# Create necessary directories with proper permissions
-RUN mkdir -p /app/logs /app/backups /app/instance /app/uploads && \
-    chown -R llanero:llanero /app && \
-    chmod -R 755 /app/logs /app/backups /app/instance /app/uploads
+# Create directories and set permissions (run as root for now)
+RUN mkdir -p /app/instance /app/logs /app/backups /app/uploads && \
+    chmod -R 777 /app/instance /app/logs /app/backups /app/uploads
 
-# Switch to non-root user
-USER llanero
-
-# Create volumes for persistent data
-VOLUME ["/app/instance", "/app/backups", "/app/logs", "/app/uploads"]
+# Make entrypoint executable
+RUN chmod +x /app/docker-entrypoint.sh
 
 # Expose the application port
 EXPOSE 5000
@@ -47,11 +37,8 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
     CMD curl -f http://localhost:5000/ || exit 1
 
-# Use the entrypoint script for initialization
-COPY docker-entrypoint.sh /usr/local/bin/
-USER root
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-USER llanero
+# Use the entrypoint script
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 
-ENTRYPOINT ["docker-entrypoint.sh"]
+# Default command
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--timeout", "120", "run:app"]

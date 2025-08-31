@@ -149,7 +149,7 @@ A simple, efficient library management system for tracking customer time, managi
 
 ### Quick Start with Docker
 
-#### Option 1: Using the Helper Script (Recommended)
+#### Super Simple Method (Recommended)
 
 1. **Clone the repository:**
    ```bash
@@ -157,50 +157,45 @@ A simple, efficient library management system for tracking customer time, managi
    cd llanero
    ```
 
-2. **Run the setup:**
+2. **Run the start script:**
    ```bash
-   ./docker-helper.sh setup  # Creates .env and builds images
-   ./docker-helper.sh start  # Starts the application
+   ./start-docker.sh
    ```
 
-3. **For development:**
-   ```bash
-   ./docker-helper.sh start-dev  # Starts with hot reload
-   ```
+That's it! The app will be available at `http://localhost:5000`
 
-4. **For production:**
-   ```bash
-   ./docker-helper.sh start-prod  # Starts with nginx and backups
-   ```
+The script automatically:
+- Creates all necessary directories
+- Builds the Docker image
+- Initializes the database
+- Starts the application
 
-#### Option 2: Manual Docker Compose
+#### Manual Method
 
-1. **Clone the repository:**
+1. **Clone and setup:**
    ```bash
    git clone https://github.com/yourusername/llanero.git
    cd llanero
-   ```
-
-2. **Copy and configure environment file:**
-   ```bash
+   
+   # Create directories
+   mkdir -p instance backups logs uploads
+   
+   # Copy environment file (optional)
    cp env.docker.example .env
-   # Edit .env with your custom settings
    ```
 
-3. **Build and run with Docker Compose:**
+2. **Build and run:**
    ```bash
-   # Basic setup (just the app)
+   docker-compose build
    docker-compose up -d
-
-   # With nginx proxy (for production)
-   docker-compose --profile production up -d
-
-   # With automated backups
-   docker-compose --profile with-backup up -d
-
-   # With both nginx and backups
-   docker-compose --profile production --profile with-backup up -d
    ```
+
+#### Debugging
+
+If you encounter any issues:
+```bash
+./debug-docker.sh  # Shows container status and logs
+```
 
 4. **Access the application:**
    - Open your browser to `http://localhost:5000` (or port configured in .env)
