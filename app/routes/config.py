@@ -16,6 +16,16 @@ from app.models import (Config as ConfigModel, Category, Product, Customer, Sess
 from decimal import Decimal
 
 
+def safe_decimal_conversion(value, default='0'):
+    """Safely convert a form value to Decimal, handling empty strings and None values"""
+    if not value or value == '':
+        return Decimal(default)
+    try:
+        return Decimal(str(value))
+    except:
+        return Decimal(default)
+
+
 config = Blueprint('config', __name__)
 
 @config.route('/')
@@ -180,8 +190,8 @@ def add_product():
             product = Product(
                 name=request.form.get('name', '').strip(),
                 category_id=request.form.get('category_id', type=int) or None,
-                price=Decimal(str(request.form.get('price', 0))),
-                cost_price=Decimal(str(request.form.get('cost_price', 0))),
+                price=safe_decimal_conversion(request.form.get('price')),
+                cost_price=safe_decimal_conversion(request.form.get('cost_price')),
                 current_stock=int(request.form.get('current_stock', 0)),
                 min_stock_alert=int(request.form.get('min_stock_alert', 5)),
                 description=request.form.get('description', '').strip()
@@ -215,8 +225,8 @@ def edit_product(id):
         try:
             product.name = request.form.get('name', '').strip()
             product.category_id = request.form.get('category_id', type=int) or None
-            product.price = Decimal(str(request.form.get('price', 0)))
-            product.cost_price = Decimal(str(request.form.get('cost_price', 0)))
+            product.price = safe_decimal_conversion(request.form.get('price'))
+            product.cost_price = safe_decimal_conversion(request.form.get('cost_price'))
             product.current_stock = int(request.form.get('current_stock', 0))
             product.min_stock_alert = int(request.form.get('min_stock_alert', 5))
             product.description = request.form.get('description', '').strip()

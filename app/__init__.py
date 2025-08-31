@@ -108,12 +108,12 @@ def create_app(config_name='default'):
     @app.errorhandler(404)
     def not_found_error(error):
         from flask import render_template
-        return render_template('errors/404.html'), 404
+        return render_template('errors/404.html', error_code=404), 404
     
     @app.errorhandler(500)
     def internal_error(error):
         from flask import render_template
         db.session.rollback()
-        return render_template('errors/500.html'), 500
+        return render_template('errors/500.html', error_code=500), 500
     
     return app
