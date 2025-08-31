@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.env
+env.development
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Logs and backups
+logs/
+backups/
+test_logs/
+
+# Tests
+tests/
+*.test.py
+test_*.py
+run_full_testing.py
+
+# Development files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+docs/
+
+# Windows specific
+windows/
+*.bat
+*.ps1
+
+# Deployment configs not needed in container
+railway.toml
+render.yaml
+nginx.conf
+
+# Backup scripts
+setup_backup_cron.sh
+local_backup_cli.py
+backup_rotation_cli.py

@@ -345,6 +345,30 @@ footer {
     border-radius: 10px;
 }
 
+/* Custom View All button styling */
+.btn-view-all {
+    background-color: var(--primary-color) !important;
+    border-color: white !important;
+    color: white !important;
+    border-width: 2px !important;
+    transition: all 0.3s ease;
+}
+
+.btn-view-all:hover {
+    background-color: white !important;
+    border-color: var(--primary-color) !important;
+    color: var(--primary-color) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(220, 20, 60, 0.3);
+}
+
+.btn-view-all:focus, .btn-view-all:active {
+    background-color: white !important;
+    border-color: var(--primary-color) !important;
+    color: var(--primary-color) !important;
+    box-shadow: 0 0 0 0.2rem rgba(220, 20, 60, 0.25) !important;
+}
+
 /* Animation classes */
 .fade-in {
     animation: fadeIn 0.5s ease-in;

@@ -24,7 +24,7 @@
                 </div>
                 <h5 class="card-title">Total Customers</h5>
                 <h2 class="text-primary">{{ total_customers }}</h2>
-                <a href="{{ url_for('customers.list_customers') }}" class="btn btn-outline-primary btn-sm">View All</a>
+                <a href="{{ url_for('customers.list_customers') }}" class="btn btn-sm btn-view-all">View All</a>
             </div>
         </div>
     </div>
@@ -90,7 +90,7 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h6><i class="bi bi-clock-history"></i> Recent Check-ins</h6>
-                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-outline-primary btn-sm">View All</a>
+                <a href="{{ url_for('sessions.active_sessions') }}" class="btn btn-sm btn-view-all">View All</a>
             </div>
             <div class="card-body">
                 {% if recent_checkins %}
@@ -122,7 +122,7 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h6><i class="bi bi-bag"></i> Recent Orders</h6>
-                <a href="{{ url_for('orders.list_orders') }}" class="btn btn-outline-primary btn-sm">View All</a>
+                <a href="{{ url_for('orders.list_orders') }}" class="btn btn-sm btn-view-all">View All</a>
             </div>
             <div class="card-body">
                 {% if recent_orders %}
