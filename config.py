@@ -46,8 +46,8 @@ class Config:
 class DevelopmentConfig(Config):
     """Development environment configuration"""
     DEBUG = True
-    # Use absolute path for Docker compatibility
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:////app/instance/llanero_dev.db'
+    # Use relative path for local development, absolute for Docker
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///instance/llanero_dev.db'
     
     # Debug Toolbar
     DEBUG_TB_ENABLED = True
@@ -56,8 +56,8 @@ class DevelopmentConfig(Config):
 class ProductionConfig(Config):
     """Production environment configuration"""
     DEBUG = False
-    # Use absolute path for Docker compatibility
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:////app/instance/llanero.db'
+    # Use relative path for local development, absolute for Docker
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///instance/llanero.db'
     
     # Enhanced security for production
     SESSION_COOKIE_SECURE = True
